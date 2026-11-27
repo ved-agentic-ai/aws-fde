@@ -6,6 +6,7 @@
   <title>AWS Learning Hub — SimuLearn DIYs & Micro-Credentials</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    /* Theme Definitions */
     :root, [data-theme="dark"] {
       --bg: #090d16;
       --card-bg: #111827;
@@ -43,7 +44,7 @@
       --border: #334155;
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
-      --primary: #f59e0b;
+      --primary: #f59e0b; /* AWS Orange / Gold */
       --primary-fg: #000000;
       --secondary: #273549;
       --secondary-fg: #f1f5f9;
@@ -88,6 +89,8 @@
 </head>
 <body class="antialiased p-4 md:p-6 min-h-screen">
   <div class="max-w-5xl mx-auto space-y-4">
+    
+    <!-- Top Bar with Track Switcher & Theme Selector -->
     <div class="flex flex-wrap items-center justify-between border-b pb-3 gap-3" style="border-color: var(--border);">
       <div class="flex items-center gap-2">
         <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded" style="background-color: var(--primary); color: var(--primary-fg);">AWS FDE Hub</span>
@@ -95,6 +98,7 @@
       </div>
       
       <div class="flex items-center gap-2">
+        <!-- Track Buttons -->
         <div class="flex p-1 rounded-xl border gap-1" style="background-color: var(--secondary); border-color: var(--border);">
           <button id="track-btn-diy" class="track-btn px-3 py-1 rounded-lg text-xs font-bold transition-all" style="color: var(--text-muted);">
             🛠️ SimuLearn DIYs (1-7)
@@ -104,6 +108,7 @@
           </button>
         </div>
 
+        <!-- Theme Switcher Dropdown -->
         <div class="flex items-center gap-1.5 pl-2 border-l" style="border-color: var(--border);">
           <span class="text-xs">🎨</span>
           <select id="theme-selector" class="border text-xs font-semibold rounded-lg px-2.5 py-1.5 focus:outline-none" style="background-color: var(--content-bg); border-color: var(--border); color: var(--text-main);">
@@ -116,6 +121,27 @@
       </div>
     </div>
 
+    <!-- Active Live Notification Banner -->
+    <div id="notice-banner" class="hidden border rounded-xl p-3 md:p-4 flex items-center justify-between gap-3 transition-all shadow-sm" style="background-color: var(--content-bg); border-color: var(--primary);">
+      <div class="flex items-center gap-2.5">
+        <span class="text-lg">📢</span>
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded" style="background-color: var(--primary); color: var(--primary-fg);">Team Notice</span>
+          <span id="notice-text" class="text-xs md:text-sm font-semibold ml-2" style="color: var(--text-main);"></span>
+        </div>
+      </div>
+      <button id="dismiss-notice-btn" class="text-xs px-2.5 py-1 rounded hover:opacity-80 transition-opacity font-semibold border" style="color: var(--text-muted); border-color: var(--border);" title="Dismiss notification">✕ Dismiss</button>
+    </div>
+
+    <!-- Live Notification Composer Input Box -->
+    <div class="border rounded-xl p-2.5 md:p-3 flex items-center gap-2 shadow-sm" style="background-color: var(--card-bg); border-color: var(--border);">
+      <span class="text-sm pl-1">💬</span>
+      <input id="notice-input" type="text" placeholder="Type a team notice or banner message here and press Enter (e.g. 'Passed 7/7 with 100%! Ready for team review')..." class="w-full bg-transparent text-xs md:text-sm focus:outline-none" style="color: var(--text-main);" />
+      <button id="post-notice-btn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all shrink-0 hover:opacity-90" style="background-color: var(--primary); color: var(--primary-fg);">Post Notice</button>
+      <button id="clear-notice-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all shrink-0 hidden hover:opacity-90" style="background-color: var(--secondary); color: var(--secondary-fg); border-color: var(--border);">Clear</button>
+    </div>
+
+    <!-- Header / Lab Selector Card -->
     <div class="border rounded-xl p-4 md:p-5 space-y-3" style="background-color: var(--card-bg); border-color: var(--border);">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -136,12 +162,14 @@
       <div id="lab-services" class="flex flex-wrap gap-1.5 pt-1 text-xs"></div>
     </div>
 
+    <!-- Navigation Tabs -->
     <div class="flex flex-wrap gap-2">
       <button data-tab="flow" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all" style="background-color: var(--primary); color: var(--primary-fg);">1. Architecture Flow &amp; Simulation</button>
       <button data-tab="fixes" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-all" style="background-color: var(--card-bg); color: var(--text-muted); border-color: var(--border);">2. Core Scenarios &amp; Fixes (Broken vs Fixed)</button>
       <button data-tab="explain" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-all" style="background-color: var(--card-bg); color: var(--text-muted); border-color: var(--border);">3. Interview Pitch &amp; Flashcards</button>
     </div>
 
+    <!-- Panel 1: Architecture Flow -->
     <section id="panel-flow" class="border rounded-xl p-5 space-y-4" style="background-color: var(--card-bg); border-color: var(--border);">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -163,7 +191,10 @@
       <div id="step-box" class="border-l-4 rounded-lg p-3.5 space-y-1" style="background-color: var(--content-bg); border-color: var(--primary);"></div>
     </section>
 
+    <!-- Panel 2: Fixes -->
     <section id="panel-fixes" class="hidden space-y-3"></section>
+
+    <!-- Panel 3: Explain to Others -->
     <section id="panel-explain" class="hidden space-y-3"></section>
   </div>
 
@@ -175,6 +206,7 @@
     let timer = null;
     const fixState = {};
 
+    // Theme Management
     const themeSelector = document.getElementById('theme-selector');
     const savedTheme = localStorage.getItem('fde_theme') || 'dark';
     document.documentElement.setAttribute('data-theme', savedTheme);
@@ -794,6 +826,46 @@
         ['flow', 'fixes', 'explain'].forEach(p => document.getElementById(`panel-${p}`).classList.toggle('hidden', p !== btn.dataset.tab));
       };
     });
+
+    // Live Notification Composer & Banner Logic
+    const noticeBanner = document.getElementById('notice-banner');
+    const noticeText = document.getElementById('notice-text');
+    const noticeInput = document.getElementById('notice-input');
+    const postNoticeBtn = document.getElementById('post-notice-btn');
+    const clearNoticeBtn = document.getElementById('clear-notice-btn');
+    const dismissNoticeBtn = document.getElementById('dismiss-notice-btn');
+
+    function updateNoticeDisplay(text) {
+      const trimmed = (text || '').trim();
+      if (trimmed) {
+        noticeText.textContent = trimmed;
+        noticeBanner.classList.remove('hidden');
+        clearNoticeBtn.classList.remove('hidden');
+        localStorage.setItem('fde_team_notice', trimmed);
+      } else {
+        noticeBanner.classList.add('hidden');
+        clearNoticeBtn.classList.add('hidden');
+        localStorage.removeItem('fde_team_notice');
+      }
+    }
+
+    const savedNotice = localStorage.getItem('fde_team_notice');
+    if (savedNotice) {
+      updateNoticeDisplay(savedNotice);
+      noticeInput.value = savedNotice;
+    }
+
+    postNoticeBtn.onclick = () => updateNoticeDisplay(noticeInput.value);
+    noticeInput.onkeydown = (e) => {
+      if (e.key === 'Enter') updateNoticeDisplay(noticeInput.value);
+    };
+    clearNoticeBtn.onclick = () => {
+      noticeInput.value = '';
+      updateNoticeDisplay('');
+    };
+    dismissNoticeBtn.onclick = () => {
+      noticeBanner.classList.add('hidden');
+    };
 
     init();
   </script>
