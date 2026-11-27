@@ -1,90 +1,174 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AWS Learning Hub — SimuLearn DIYs & Micro-Credentials</title>
-  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    /* Theme Definitions */
+    :root, [data-theme="dark"] {
+      --bg: #090d16;
+      --card-bg: #111827;
+      --content-bg: #0d1322;
+      --border: #1f293d;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --primary: #3b82f6;
+      --primary-fg: #ffffff;
+      --secondary: #1e293b;
+      --secondary-fg: #cbd5e1;
+      --accent: #10b981;
+      --edge-base: #334155;
+    }
+
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --content-bg: #f1f5f9;
+      --border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-fg: #1e293b;
+      --accent: #059669;
+      --edge-base: #cbd5e1;
+    }
+
+    [data-theme="aws-midnight"] {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --content-bg: #0b1120;
+      --border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #f59e0b; /* AWS Orange / Gold */
+      --primary-fg: #000000;
+      --secondary: #273549;
+      --secondary-fg: #f1f5f9;
+      --accent: #38bdf8;
+      --edge-base: #475569;
+    }
+
+    [data-theme="emerald"] {
+      --bg: #061512;
+      --card-bg: #0b231e;
+      --content-bg: #051a15;
+      --border: #164e43;
+      --text-main: #ecfdf5;
+      --text-muted: #6ee7b7;
+      --primary: #10b981;
+      --primary-fg: #ffffff;
+      --secondary: #134e40;
+      --secondary-fg: #d1fae5;
+      --accent: #34d399;
+      --edge-base: #1e3a34;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
     @keyframes dashFlow { to { stroke-dashoffset: -20; } }
     @keyframes nodePulse {
       0%, 100% { filter: drop-shadow(0 0 0 rgba(59,130,246,0)); }
-      50% { filter: drop-shadow(0 0 8px rgba(59,130,246,0.55)); }
+      50% { filter: drop-shadow(0 0 8px var(--primary)); }
     }
-    .edge-base { stroke: var(--border); stroke-width: 2; stroke-dasharray: 5 4; }
+    .edge-base { stroke: var(--edge-base); stroke-width: 2; stroke-dasharray: 5 4; }
     .edge-active { stroke: var(--primary); stroke-width: 3; stroke-dasharray: 6 4; animation: dashFlow 0.9s linear infinite; }
-    .node-rect { fill: var(--card); stroke: var(--border); stroke-width: 1.5; transition: all 0.25s ease; }
+    .node-rect { fill: var(--card-bg); stroke: var(--border); stroke-width: 1.5; transition: all 0.25s ease; }
     .node-active .node-rect { stroke: var(--primary); stroke-width: 2.5; }
     .node-target .node-rect { animation: nodePulse 1.4s ease-in-out infinite; }
-    .packet-dot { fill: var(--primary); stroke: var(--primary-foreground); stroke-width: 2; transition: cx 0.6s cubic-bezier(0.22,1,0.36,1), cy 0.6s cubic-bezier(0.22,1,0.36,1); }
+    .packet-dot { fill: var(--primary); stroke: var(--primary-fg); stroke-width: 2; transition: cx 0.6s cubic-bezier(0.22,1,0.36,1), cy 0.6s cubic-bezier(0.22,1,0.36,1); }
   </style>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 md:p-6">
+<body class="antialiased p-4 md:p-6 min-h-screen">
   <div class="max-w-5xl mx-auto space-y-4">
-    <!-- Top Track Switcher -->
-    <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+    
+    <!-- Top Bar with Track Switcher & Theme Selector -->
+    <div class="flex flex-wrap items-center justify-between border-b pb-3 gap-3" style="border-color: var(--border);">
       <div class="flex items-center gap-2">
-        <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)]">AWS Learning Hub</span>
-        <span class="text-xs text-[var(--muted-foreground)]">Enterprise Observability &amp; Hands-On Architecture</span>
+        <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded" style="background-color: var(--primary); color: var(--primary-fg);">AWS FDE Hub</span>
+        <span class="text-xs font-medium" style="color: var(--text-muted);">Enterprise Learning &amp; Certification Architecture</span>
       </div>
-      <div class="flex bg-[var(--secondary)] p-1 rounded-xl border border-[var(--border)] gap-1">
-        <button id="track-btn-diy" class="track-btn px-3.5 py-1 rounded-lg text-xs font-bold transition-all text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
-          🛠️ SimuLearn DIYs (1-7)
-        </button>
-        <button id="track-btn-mc" class="track-btn px-3.5 py-1 rounded-lg text-xs font-bold transition-all bg-[var(--primary)] text-[var(--primary-foreground)]">
-          🎓 Micro-Credentials (Active)
-        </button>
+      
+      <div class="flex items-center gap-2">
+        <!-- Track Buttons -->
+        <div class="flex p-1 rounded-xl border gap-1" style="background-color: var(--secondary); border-color: var(--border);">
+          <button id="track-btn-diy" class="track-btn px-3 py-1 rounded-lg text-xs font-bold transition-all" style="color: var(--text-muted);">
+            🛠️ SimuLearn DIYs (1-7)
+          </button>
+          <button id="track-btn-mc" class="track-btn px-3 py-1 rounded-lg text-xs font-bold transition-all" style="background-color: var(--primary); color: var(--primary-fg);">
+            🎓 Micro-Credentials (Active)
+          </button>
+        </div>
+
+        <!-- Theme Switcher Dropdown -->
+        <div class="flex items-center gap-1.5 pl-2 border-l" style="border-color: var(--border);">
+          <span class="text-xs">🎨</span>
+          <select id="theme-selector" class="border text-xs font-semibold rounded-lg px-2.5 py-1.5 focus:outline-none" style="background-color: var(--content-bg); border-color: var(--border); color: var(--text-main);">
+            <option value="dark">🌙 Dark Slate</option>
+            <option value="aws-midnight">☁️ AWS Midnight</option>
+            <option value="light">☀️ Clean Light</option>
+            <option value="emerald">🌲 Emerald Matrix</option>
+          </select>
+        </div>
       </div>
     </div>
 
-    <!-- Header / Lab Selector Bar -->
-    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 md:p-5 space-y-3">
+    <!-- Header / Lab Selector Card -->
+    <div class="border rounded-xl p-4 md:p-5 space-y-3" style="background-color: var(--card-bg); border-color: var(--border);">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div class="flex items-center gap-2">
-            <span id="badge-category" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)]">Micro-Credential</span>
-            <span id="badge-status" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">PASSED / CERTIFIED (7/7 100%) 🏆</span>
+            <span id="badge-category" class="text-xs font-semibold px-2.5 py-0.5 rounded-full border" style="background-color: var(--secondary); color: var(--secondary-fg); border-color: var(--border);">Micro-Credential</span>
+            <span id="badge-status" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">PASSED / CERTIFIED (7/7 100%) 🏆</span>
           </div>
-          <h1 id="lab-title" class="text-base md:text-lg font-bold mt-1 text-[var(--foreground)]">AWS Data Lakehouse Demonstrated</h1>
+          <h1 id="lab-title" class="text-base md:text-xl font-bold mt-1.5" style="color: var(--text-main);">AWS Data Lakehouse Demonstrated</h1>
         </div>
         <div class="flex items-center gap-2">
-          <label for="lab-select" id="lab-select-label" class="text-xs font-semibold text-[var(--muted-foreground)]">Select Credential:</label>
-          <select id="lab-select" class="bg-[var(--content)] border border-[var(--border)] text-xs font-semibold rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]">
+          <label for="lab-select" id="lab-select-label" class="text-xs font-semibold" style="color: var(--text-muted);">Select Module:</label>
+          <select id="lab-select" class="border text-xs font-semibold rounded-lg px-3 py-1.5 focus:outline-none" style="background-color: var(--content-bg); border-color: var(--border); color: var(--text-main);">
           </select>
         </div>
       </div>
 
-      <p id="lab-desc" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
+      <p id="lab-desc" class="text-xs leading-relaxed" style="color: var(--text-muted);"></p>
       <div id="lab-services" class="flex flex-wrap gap-1.5 pt-1 text-xs"></div>
     </div>
 
     <!-- Navigation Tabs -->
     <div class="flex flex-wrap gap-2">
-      <button data-tab="flow" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">1. Lakehouse Architecture Flow</button>
-      <button data-tab="fixes" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)]">2. 7 Core Exam Scenarios &amp; Fixes</button>
-      <button data-tab="explain" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)]">3. Interview Pitch &amp; Flashcards</button>
+      <button data-tab="flow" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all" style="background-color: var(--primary); color: var(--primary-fg);">1. Architecture Flow &amp; Simulation</button>
+      <button data-tab="fixes" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-all" style="background-color: var(--card-bg); color: var(--text-muted); border-color: var(--border);">2. Core Scenarios &amp; Fixes (Broken vs Fixed)</button>
+      <button data-tab="explain" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-all" style="background-color: var(--card-bg); color: var(--text-muted); border-color: var(--border);">3. Interview Pitch &amp; Flashcards</button>
     </div>
 
     <!-- Panel 1: Architecture Flow -->
-    <section id="panel-flow" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+    <section id="panel-flow" class="border rounded-xl p-5 space-y-4" style="background-color: var(--card-bg); border-color: var(--border);">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-sm font-semibold">End-to-End Lakehouse Ingestion &amp; Governance Path</h2>
-          <p class="text-xs text-[var(--muted-foreground)]">Step-by-step trace from raw ingestion to governed Athena analytics</p>
+          <h2 class="text-sm font-semibold" style="color: var(--text-main);">End-to-End System Pipeline Trace</h2>
+          <p class="text-xs" style="color: var(--text-muted);">Step-by-step interactive visual data path</p>
         </div>
         <div class="flex gap-2">
-          <button id="play-btn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">Play</button>
-          <button id="prev-btn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">Prev</button>
-          <button id="next-btn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">Next</button>
+          <button id="play-btn" class="px-3 py-1 rounded-lg text-xs font-semibold" style="background-color: var(--primary); color: var(--primary-fg);">Play</button>
+          <button id="prev-btn" class="px-3 py-1 rounded-lg text-xs font-semibold border" style="background-color: var(--secondary); color: var(--secondary-fg); border-color: var(--border);">Prev</button>
+          <button id="next-btn" class="px-3 py-1 rounded-lg text-xs font-semibold border" style="background-color: var(--secondary); color: var(--secondary-fg); border-color: var(--border);">Next</button>
         </div>
       </div>
 
-      <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3 overflow-hidden">
+      <div class="border rounded-xl p-3 overflow-hidden" style="background-color: var(--content-bg); border-color: var(--border);">
         <svg id="arch-svg" viewBox="0 0 650 285" class="w-full h-auto block"></svg>
       </div>
 
       <div id="step-pills" class="flex flex-wrap gap-1.5"></div>
-      <div id="step-box" class="bg-[var(--content)] border-l-4 border-[var(--primary)] rounded-lg p-3.5 space-y-1"></div>
+      <div id="step-box" class="border-l-4 rounded-lg p-3.5 space-y-1" style="background-color: var(--content-bg); border-color: var(--primary);"></div>
     </section>
 
     <!-- Panel 2: Fixes -->
@@ -95,12 +179,26 @@
   </div>
 
   <script>
-    let activeTrack = 'mc'; // Default to active micro-credential track
-    let currentDiyIdx = 6;  // DIY #7
-    let currentMcIdx = 0;   // Data Lakehouse Demonstrated
+    let activeTrack = 'mc'; 
+    let currentDiyIdx = 0;  
+    let currentMcIdx = 0;   
     let stepIdx = 0;
     let timer = null;
     const fixState = {};
+
+    // Theme Management
+    const themeSelector = document.getElementById('theme-selector');
+    const savedTheme = localStorage.getItem('fde_theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    themeSelector.value = savedTheme;
+
+    themeSelector.onchange = (e) => {
+      const th = e.target.value;
+      document.documentElement.setAttribute('data-theme', th);
+      localStorage.setItem('fde_theme', th);
+      renderFlow();
+      renderFixes();
+    };
 
     let DIY_LABS = [];
     let MC_LABS = [
@@ -113,9 +211,9 @@
         simulearnUrl: "https://credentials.skillbuilder.aws/credential/4ef3c4e1-3ed6-40b3-be4d-2ce3d9bf6973",
         status: "PASSED / CERTIFIED (7/7 100%)",
         awsServices: ["AWS Glue (PySpark)", "Apache Iceberg", "AWS Lake Formation", "Amazon Athena", "Amazon Data Firehose", "Amazon EventBridge", "AWS Step Functions", "Amazon S3"],
-        bigPictureAnalogy: "A modern lakehouse combines the cheap, infinite storage of an S3 data lake with the strict transactional guarantees (ACID), schema safety, and row/column security of a traditional data warehouse. If a streaming ingestion pipe drops records or a query takes 30 seconds due to millions of tiny files, the lakehouse degrades. We optimize Apache Iceberg tables with bin-packing compaction, eliminate duplicate order records in Glue ETL, and enforce tag-based and cell-level access control in Lake Formation.",
-        eli5Summary: "We diagnose and repair an enterprise data lakehouse: fixing Glue ETL duplicate orders, troubleshooting Firehose streaming upserts to Apache Iceberg, accelerating Athena queries to sub-5s with compaction, and configuring Lake Formation row/column filters.",
-        elevatorPitch30s: "The AWS Data Lakehouse Demonstrated credential validates production-grade data engineering on AWS. Key capabilities include configuring Apache Iceberg tables with ACID upserts via Amazon Data Firehose, eliminating duplicate records using Glue PySpark windowing, achieving sub-5-second Athena query performance through bin-pack compaction, and enforcing fine-grained row- and column-level governance using AWS Lake Formation LF-Tags and data cell filters.",
+        bigPictureAnalogy: "A modern lakehouse combines the cheap, infinite storage of an S3 data lake with the strict transactional guarantees (ACID), schema safety, and row/column security of a traditional data warehouse. If a streaming ingestion pipe drops records or a query takes 30 seconds due to millions of tiny files, the lakehouse degrades. We optimize Apache Iceberg tables with bin-packing compaction, eliminate duplicate order records in Glue ETL via snapshot rollback, and enforce tag-based and cell-level access control in Lake Formation.",
+        eli5Summary: "We diagnose and repair an enterprise data lakehouse: fixing Glue ETL duplicate orders via Iceberg rollback, troubleshooting Firehose streaming upserts to Apache Iceberg, accelerating Athena queries to sub-5s with compaction, evolving schemas/partitions without data rewrites, and configuring Lake Formation row/column filters.",
+        elevatorPitch30s: "The AWS Data Lakehouse Demonstrated credential validates production-grade data engineering on AWS. Key capabilities include configuring Apache Iceberg tables with ACID upserts via Amazon Data Firehose, rolling back snapshot corruption in PySpark, achieving sub-5-second Athena query performance through bin-pack compaction, evolving schemas and partitions in-place, and enforcing fine-grained row- and column-level governance using AWS Lake Formation LF-Tags and data cell filters.",
         architectureNodes: [
           { id: "stream", label: "Streaming Ingest", sub: "Data Firehose", x: 45, y: 48 },
           { id: "batch", label: "Batch Ingest", sub: "S3 + EventBridge", x: 45, y: 232 },
@@ -125,307 +223,122 @@
           { id: "athena", label: "Query Engine", sub: "Amazon Athena (Sub-5s)", x: 535, y: 140 }
         ],
         architectureSteps: [
-          { from: "stream", to: "iceberg", title: "1. Streaming Delivery to Iceberg", layman: "Amazon Data Firehose streams continuous updates and deletes directly into Iceberg tables using equality field IDs.", detail: "Requires equality field ID matching and Lake Formation GetDataAccess IAM permissions." },
-          { from: "batch", to: "glue", title: "2. Event-Driven Vendor Ingestion", layman: "S3 PutObject emits events to Amazon EventBridge, triggering Step Functions and Glue PySpark jobs.", detail: "EventBridge rule filters on bucket/prefix; invokes state machine." },
-          { from: "glue", to: "iceberg", title: "3. Deduplication & Transformation", layman: "Glue PySpark deduplicates order batches using Window row_number() and enables job bookmarks.", detail: "Prevents duplicate records across repeated file re-deliveries." },
-          { from: "iceberg", to: "lf", title: "4. Fine-Grained Lake Formation Governance", layman: "Lake Formation enforces LF-Tags for role permissions and Data Cell Filters for masking.", detail: "Regional managers see their region only; marketing sees customer tables with SSN/card columns masked." },
-          { from: "lf", to: "athena", title: "5. Governed Sub-5s Athena Analytics", layman: "Athena queries run in under 5 seconds following Iceberg bin-pack compaction and partition pruning.", detail: "OPTIMIZE ... REWRITE DATA USING BIN_PACK resolves the small-file latency bottleneck." }
+          { from: "stream", to: "iceberg", title: "1. Streaming Delivery to Iceberg (Challenge G)", layman: "Amazon Data Firehose streams continuous updates and deletes directly into Iceberg tables using equality field IDs and staging tables.", detail: "Firehose re-routed to orders_realtime_staging with UniqueKeys=['order_id'] and buffer interval 300s." },
+          { from: "batch", to: "glue", title: "2. Event-Driven Vendor Ingestion (Challenge A)", layman: "S3 ObjectCreated emits events to Amazon EventBridge, triggering Step Functions and Glue PySpark jobs with input transformation.", detail: "EventBridge rule matches S3 Object Created for raw/vendors/*.csv with Input Transformer passing bucket and key." },
+          { from: "glue", to: "iceberg", title: "3. Deduplication & Iceberg Rollback (Challenge D)", layman: "Orders ingest script fixed with export_date prefix; corrupted table rolled back to earliest clean snapshot.", detail: "CALL glue_catalog.system.rollback_to_snapshot('lakehouse_db.orders', 7311678269627921477) restores 50,000 unique rows." },
+          { from: "glue", to: "iceberg", title: "4. Schema & Partition Evolution (Challenge B)", layman: "Upstream column widened to bigint and table evolved to month-based partitions without rewriting existing files.", detail: "ALTER TABLE glue_catalog.lakehouse_db.products ALTER COLUMN quantity TYPE bigint; ADD PARTITION FIELD months(updated_at)." },
+          { from: "iceberg", to: "lf", title: "5. Fine-Grained Lake Formation Governance (Challenges C & E)", layman: "Lake Formation enforces LF-Tags for role access (zone=curated, sensitivity=pii) and Data Cell Filters for regional isolation.", detail: "regional-us-east filter restricts rows (region='us-east') and columns; marketing-no-pii excludes customer_email." },
+          { from: "lf", to: "athena", title: "6. Governed Sub-5s Athena Analytics (Challenge F)", layman: "Athena queries run in under 5 seconds following Iceberg bin-pack compaction, snapshot vacuuming, and merge-on-read write mode.", detail: "OPTIMIZE lakehouse_db.daily_orders REWRITE DATA USING BIN_PACK; VACUUM; write.merge.mode='merge-on-read'." }
         ],
         diyFixes: [
           {
-            tag: "AWS Glue Deduplication",
-            title: "1. Eliminate Duplicate Order Ingestion",
-            beforeVisual: "Raw batch with duplicate order_id -> Duplicate rows in Lakehouse ❌",
-            afterVisual: "PySpark Window row_number() over order_id -> Exactly-one latest row ✅",
-            problemLayman: "Upstream systems re-sent order batches, causing duplicate rows in the analytics tables.",
-            fixLayman: "Implemented PySpark Window deduplication on primary key + latest timestamp, and enabled Glue Job Bookmarking.",
-            analogy: "Checking off receipt numbers so you never ring up the same customer twice.",
-            codeSnippet: "windowSpec = Window.partitionBy('order_id').orderBy(col('updated_at').desc())\ndeduped_df = df.withColumn('row_num', row_number().over(windowSpec)).filter(col('row_num') == 1).drop('row_num')",
-            codeExplained": [
-              { part: "Window.partitionBy('order_id')", meaning: "Groups all records sharing the same unique order identifier." },
-              { part: "filter(col('row_num') == 1)", meaning: "Retains only the single most recently updated record per order ID." }
+            tag: "Challenge D: Glue & Iceberg Rollback",
+            title: "1. Eliminate Duplicate Order Records via Iceberg Snapshot Rollback",
+            beforeVisual: "s3://.../orders/ (no date prefix) -> 150,000 duplicate rows in lakehouse_db.orders ❌",
+            afterVisual: "export-{export_date}/ + Iceberg snapshot rollback -> 50,000 unique rows (total = unique) ✅",
+            problemLayman: "The orders-ingest job was reading all historical DynamoDB exports on every run instead of filtering by daily export date, tripling the table count to 150,000 rows.",
+            fixLayman: "Scoped the S3 input path to f's3://{bucket}/raw/orders/export-{args[\"export_date\"]}/', and invoked the Iceberg system rollback procedure to restore the table to the earliest clean snapshot.",
+            analogy: "Using a time machine to restore the ledger back to 9:00 AM before duplicate receipts were accidentally printed, then fixing the conveyor belt so only today's bin enters.",
+            codeSnippet: "# 1. Fix S3 export path in orders-ingest:\nexport_path = f\"s3://{args['raw_bucket']}/raw/orders/export-{args['export_date']}/\"\n\n# 2. In orders-rollback, invoke Iceberg snapshot rollback:\nspark.sql(\"CALL glue_catalog.system.rollback_to_snapshot('lakehouse_db.orders', 7311678269627921477)\")",
+            codeExplained: [
+              { part: "export-{args['export_date']}/", meaning: "Ensures only the single date-scoped daily export folder is ingested." },
+              { part: "CALL ... rollback_to_snapshot('lakehouse_db.orders', ...)", meaning: "Atomically resets the Iceberg table metadata to the pristine 50,000 row snapshot without touching underlying S3 data." }
             ]
           },
           {
-            tag: "Firehose & Iceberg",
-            title: "2. Troubleshoot Firehose Streaming Upserts",
-            beforeVisual: "Firehose streaming failure -> Records dumped to s3://errors/ ❌",
-            afterVisual: "Direct delivery to Apache Iceberg table with ACID upsert ✅",
-            problemLayman: "Streaming delivery failed because the Iceberg table lacked an equality field ID and Firehose lacked Lake Formation data access.",
-            fixLayman: "Aligned table equality field IDs with the incoming payload key and granted lakeformation:GetDataAccess to Firehose's role.",
-            analogy: "Making sure the delivery envelope has the exact apartment number and the courier has the key to the lobby.",
-            codeSnippet: "# Iceberg Table Equality Field ID (Primary Key) Configuration\n# Ensures Firehose matches update records against existing partition keys\nlakeformation:GetDataAccess on Iceberg Table ARN",
-            codeExplained": [
-              { part: "Equality Field ID", meaning: "Iceberg metadata attribute defining the unique key used to match and update rows." }
+            tag: "Challenge B: Schema & Partition Evolution",
+            title: "2. In-Place Schema Evolution & Hidden Partitioning",
+            beforeVisual: "Aurora INT -> BIGINT crashes Glue ingest. Queries scan full table due to category partitioning ❌",
+            afterVisual: "Column quantity evolved to bigint; month-based partition added without rewriting data ✅",
+            problemLayman: "A DBA widened the quantity column to BIGINT, causing schema mismatch failures in Glue ingest. Queries filtering by updated_at scanned every file because the table was partitioned only by category.",
+            fixLayman: "Applied in-place Iceberg schema evolution with ALTER COLUMN to bigint, ran ingestion successfully, and added month-based partition evolution.",
+            analogy: "Widening the doorway to fit larger boxes without tearing down the warehouse, and adding date tabs to the folder so you don't scan all files.",
+            codeSnippet: "# 1. In products-schema-fix:\nspark.sql(\"ALTER TABLE glue_catalog.lakehouse_db.products ALTER COLUMN quantity TYPE bigint\")\n\n# 2. In products-partition-fix:\nspark.sql(\"ALTER TABLE glue_catalog.lakehouse_db.products ADD PARTITION FIELD months(updated_at)\")",
+            codeExplained: [
+              { part: "ALTER COLUMN quantity TYPE bigint", meaning: "Evolves Iceberg column metadata from integer to bigint in milliseconds without rewriting data." },
+              { part: "ADD PARTITION FIELD months(updated_at)", meaning: "Applies Iceberg hidden partition evolution so new data partitions by month alongside old category files." }
             ]
           },
           {
-            tag: "Query Optimization",
-            title: "3. Sub-5-Second Athena Performance (Bin-Packing)",
-            beforeVisual: "Thousands of tiny 100KB files -> Athena query runtime: 25.4s ❌",
-            afterVisual: "OPTIMIZE bin-pack compaction -> Athena query runtime: 2.1s (Sub-5s SLA) ✅",
-            problemLayman: "Frequent streaming writes generated thousands of tiny files, causing massive metadata overhead in Athena.",
-            fixLayman: "Ran Iceberg OPTIMIZE REWRITE DATA USING BIN_PACK to merge tiny files into balanced 128MB Parquet files.",
-            analogy: "Packing 100 loose sheets into a neatly organized folder so you can find information instantly.",
-            codeSnippet: "OPTIMIZE lakehouse_db.orders REWRITE DATA USING BIN_PACK;\nVACUUM lakehouse_db.orders;",
-            codeExplained": [
-              { part: "REWRITE DATA USING BIN_PACK", meaning: "Compacts small files into optimal target sizes without altering table contents." },
-              { part: "VACUUM", meaning: "Expires old snapshot metadata and removes unreferenced orphan data files." }
+            tag: "Challenge C: Lake Formation Data Cell Filters",
+            title: "3. Row-Level Isolation & Column-Level PII Masking",
+            beforeVisual: "Regional managers can see all regions; marketing filter accidentally exposes customer_email ❌",
+            afterVisual: "regional-us-east filter isolates region='us-east'; customer_email excluded from marketing filter ✅",
+            problemLayman: "Regional managers need to see only their region with restricted columns, while the marketing role's filter was leaking sensitive customer emails.",
+            fixLayman: "Excluded customer_email from marketing-no-pii, created regional-us-east filter with 4 specific columns and region='us-east' predicate, and granted Select to the manager role.",
+            analogy: "Giving the New York manager a view showing only New York sales, and blacking out customer emails with a redaction pen for marketing.",
+            codeSnippet: "-- Data Cell Filter definition:\nDatabase: lakehouse_db\nTable: customers\nInclude columns: customer_id, region, signup_date, lifetime_value\nRow filter: region = 'us-east'\nGrant Select to role: anycompany-regional-manager-role",
+            codeExplained: [
+              { part: "Column-level access (Include columns)", meaning: "Limits visibility strictly to the 4 approved business columns." },
+              { part: "Row-level access (region = 'us-east')", meaning: "Applies server-side predicate pushdown so the regional manager cannot see other regions." }
             ]
           },
           {
-            tag: "Lake Formation",
-            title: "4. Tag-Based Access Control & Data Cell Filters",
-            beforeVisual: "Interns can see confidential data; Marketing can see raw SSNs ❌",
-            afterVisual: "LF-Tags assign Public/Internal access; Data Filters mask sensitive columns ✅",
-            problemLayman: "All roles had broad access to raw tables without compliance isolation.",
-            fixLayman: "Configured LF-Tags for role-based permissions and Data Cell Filters for row-level regional isolation and column masking.",
-            analogy: "Giving interns badges that only unlock public lobby areas, and redacting credit card numbers on customer summaries.",
-            codeSnippet: "-- Data Cell Filter Example (Row filter + column restriction)\nRow filter expression: region = 'us-east'\nExcluded columns: ssn, credit_card_num",
-            codeExplained": [
-              { part: "Data Cell Filter", meaning: "Enforces simultaneous row filtering and column-level masking in a single Lake Formation grant." }
+            tag: "Challenge E: Lake Formation LF-Tags",
+            title: "4. Tag-Based Access Control (TBAC) & ASSOCIATE Permission",
+            beforeVisual: "Data science team gets Insufficient Permission error; Interns see confidential customer PII ❌",
+            afterVisual: "ASSOCIATE granted to admin; customer_segments tagged zone=curated; analytics_summary tagged sensitivity=pii ✅",
+            problemLayman: "Data science couldn't query curated segments, and interns had unintended access to PII tables because tables had the wrong tags.",
+            fixLayman: "Granted ASSOCIATE permission on all tag values to the admin role, updated customer_segments to zone=curated, and updated analytics_summary to sensitivity=pii.",
+            analogy: "Getting the master key from the office manager before you can re-label confidential room doors.",
+            codeSnippet: "# 1. Grant LF-Tag key-value pair permissions:\nPrincipal: AWSLabsUser-...\nTags: zone (all values), sensitivity (all values)\nPermission: ASSOCIATE\n\n# 2. Update Table Tags:\ncustomer_segments -> zone = curated\nanalytics_summary -> sensitivity = pii",
+            codeExplained: [
+              { part: "ASSOCIATE permission", meaning: "Mandatory Lake Formation permission required before an identity can assign or reassign tags on resources." },
+              { part: "zone=curated & sensitivity=pii", meaning: "Matches the data science role's TBAC policy while isolating interns from PII." }
+            ]
+          },
+          {
+            tag: "Challenge F: Athena Query Optimization & SLA",
+            title: "5. Sub-5-Second Analytics SLA via Iceberg Bin-Pack Compaction",
+            beforeVisual: "Thousands of tiny 100KB files -> Athena query runtime: >25s (Fails SLA) ❌",
+            afterVisual: "OPTIMIZE bin-pack compaction + VACUUM + merge-on-read -> Athena query runtime: 1.8s ✅",
+            problemLayman: "Frequent micro-batch writes created thousands of small files on S3, causing massive metadata overhead and sluggish queries in Athena.",
+            fixLayman: "Configured table optimization thresholds, ran OPTIMIZE REWRITE DATA USING BIN_PACK and VACUUM in Athena, and set write.merge.mode to merge-on-read in Glue.",
+            analogy: "Packing 500 loose receipt scraps into 2 organized binder pages so the accountant can read everything in 2 seconds.",
+            codeSnippet: "ALTER TABLE lakehouse_db.daily_orders SET TBLPROPERTIES (\n  'optimize_rewrite_data_file_threshold' = '2',\n  'vacuum_min_snapshots_to_keep' = '2',\n  'vacuum_max_snapshot_age_seconds' = '60'\n);\nOPTIMIZE lakehouse_db.daily_orders REWRITE DATA USING BIN_PACK;\nVACUUM lakehouse_db.daily_orders;",
+            codeExplained: [
+              { part: "REWRITE DATA USING BIN_PACK", meaning: "Merges fragmented small files into target 128MB–512MB files without modifying rows." },
+              { part: "VACUUM", meaning: "Expires old snapshots and removes unreferenced orphan data files from S3." }
+            ]
+          },
+          {
+            tag: "Challenge G: Firehose Streaming Delivery",
+            title: "6. Streaming Upserts into Apache Iceberg Tables",
+            beforeVisual: "Firehose streaming failure -> Records dumped to S3 errors prefix ❌",
+            afterVisual: "Direct delivery to orders_realtime_staging with UniqueKeys=['order_id'] & 300s buffer ✅",
+            problemLayman: "Real-time streaming delivery failed because the destination table was misconfigured, uniqueness keys were unset, and buffer timeouts triggered thrashing.",
+            fixLayman: "Pointed Firehose to orders_realtime_staging, designated unique key as order_id for equality matching, and increased buffer interval to 300 seconds.",
+            analogy: "Ensuring incoming mail packages have the recipient's exact apartment number and allowing the mail cart to fill up before delivering.",
+            codeSnippet: "# Firehose Iceberg Destination Configuration:\nDestination Table: orders_realtime_staging\nUnique Keys: [\"order_id\"]\nBuffering interval: 300 seconds",
+            codeExplained: [
+              { part: "UniqueKeys: ['order_id']", meaning: "Enables Firehose CDC upsert engine to match and merge rows by order_id." },
+              { part: "Buffer 300s", meaning: "Allows incoming streaming micro-batches to buffer, preventing tiny-file creation thrashing." }
+            ]
+          },
+          {
+            tag: "Challenge A: EventBridge & Step Functions",
+            title: "7. Event-Driven Vendor File Processing Pipeline",
+            beforeVisual: "Vendor CSV upload ignored; state machine never triggered; Lambda passes null vendor_id ❌",
+            afterVisual: "EventBridge rule triggers state machine via Input Transformer; Lambda quarantines bad rows ✅",
+            problemLayman: "Vendor uploads did not trigger the workflow, Lambda failed to reject invalid rows, and the Glue load step lacked retry handling.",
+            fixLayman: "Created EventBridge rule for Object Created on raw/vendors/*.csv targeting Step Functions with Input Transformer, filtered empty vendor_id in Lambda, and added States.ALL retry to Step Functions.",
+            analogy: "Installing a motion sensor on the loading dock that sounds an alert, having an inspector reject unlabelled crates, and trying 3 times if the crane is busy.",
+            codeSnippet: "# EventBridge S3 Event Pattern:\n{\n  \"source\": [\"aws.s3\"],\n  \"detail-type\": [\"Object Created\"],\n  \"detail\": {\n    \"bucket\": {\"name\": [\"anycompany-lakehouse-raw-e54e0ba0\"]},\n    \"object\": {\"key\": [{\"wildcard\": \"raw/vendors/*.csv\"}]}\n  }\n}\n\n# Target Input Transformer:\nPath: {\"bucket\": \"$.detail.bucket.name\", \"key\": \"$.detail.object.key\"}\nTemplate: {\"bucket\": \"<bucket>\", \"key\": \"<key>\"}",
+            codeExplained: [
+              { part: "wildcard: raw/vendors/*.csv", meaning: "Matches only vendor CSV uploads and ignores other bucket prefixes." },
+              { part: "Input Transformer", meaning: "Transforms bulky S3 CloudWatch event JSON into the clean {bucket, key} input payload required by Step Functions." }
             ]
           }
         ],
         flashcards: [
           { q: "Why use Apache Iceberg tables instead of standard Hive tables in a modern S3 lakehouse?", a: "Apache Iceberg provides ACID transactions, snapshot isolation, hidden partitioning, in-place schema evolution, and atomic merge/upsert operations without needing to rewrite entire partitions." },
           { q: "How does OPTIMIZE ... BIN_PACK resolve the 'small file problem' in Amazon Athena?", a: "Streaming ingestion often creates thousands of tiny Parquet files. Bin-pack compaction combines these small files into larger, uniform files (e.g., 128MB–512MB), reducing S3 GET requests and query metadata scanning time." },
-          { q: "What is the difference between Lake Formation LF-Tags and Data Cell Filters?", a: "LF-Tags provide coarse-grained Tag-Based Access Control (TBAC) across databases and tables, while Data Cell Filters provide fine-grained row-level filtering and column-level masking on individual tables." }
+          { q: "What is the difference between Lake Formation LF-Tags and Data Cell Filters?", a: "LF-Tags provide coarse-grained Tag-Based Access Control (TBAC) across databases and tables, while Data Cell Filters provide fine-grained row-level filtering and column-level masking on individual tables." },
+          { q: "How does Iceberg's snapshot rollback procedure prevent data loss during deduplication?", a: "Instead of running costly row-by-row DELETEs, Iceberg maintains immutable snapshots. Calling rollback_to_snapshot instantly and atomically reverts the table metadata pointer to a known clean snapshot in constant time." },
+          { q: "Why is an Input Transformer necessary when triggering Step Functions from EventBridge S3 events?", a: "S3 ObjectCreated events contain deep nested metadata (e.g., $.detail.bucket.name). Step Functions state machines typically expect flat JSON payloads ({bucket, key}). The transformer extracts only the essential fields." }
         ]
       }
     ];
-
-    async function init() {
-      DIY_LABS = EMBEDDED_DIY_LABS;
-
-      const btnDiy = document.getElementById('track-btn-diy');
-      const btnMc = document.getElementById('track-btn-mc');
-
-      btnDiy.onclick = () => {
-        if (activeTrack === 'diy') return;
-        activeTrack = 'diy';
-        btnDiy.className = 'track-btn px-3.5 py-1 rounded-lg text-xs font-bold transition-all bg-[var(--primary)] text-[var(--primary-foreground)]';
-        btnMc.className = 'track-btn px-3.5 py-1 rounded-lg text-xs font-bold transition-all text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
-        populateSelector();
-      };
-
-      btnMc.onclick = () => {
-        if (activeTrack === 'mc') return;
-        activeTrack = 'mc';
-        btnMc.className = 'track-btn px-3.5 py-1 rounded-lg text-xs font-bold transition-all bg-[var(--primary)] text-[var(--primary-foreground)]';
-        btnDiy.className = 'track-btn px-3.5 py-1 rounded-lg text-xs font-bold transition-all text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
-        populateSelector();
-      };
-
-      populateSelector();
-    }
-
-    function populateSelector() {
-      stopPlay();
-      stepIdx = 0;
-      const selector = document.getElementById('lab-select');
-      const label = document.getElementById('lab-select-label');
-      selector.innerHTML = '';
-
-      if (activeTrack === 'diy') {
-        label.textContent = 'Select DIY Lab:';
-        DIY_LABS.forEach((lab, i) => {
-          const opt = document.createElement('option');
-          opt.value = i;
-          opt.textContent = `DIY #${lab.number}: ${lab.shortTitle || lab.title}`;
-          selector.appendChild(opt);
-        });
-        selector.value = currentDiyIdx;
-        selector.onchange = (e) => {
-          stopPlay();
-          currentDiyIdx = parseInt(e.target.value, 10);
-          stepIdx = 0;
-          renderCurrentItem();
-        };
-      } else {
-        label.textContent = 'Select Credential:';
-        MC_LABS.forEach((mc, i) => {
-          const opt = document.createElement('option');
-          opt.value = i;
-          opt.textContent = `${mc.title}`;
-          selector.appendChild(opt);
-        });
-        selector.value = currentMcIdx;
-        selector.onchange = (e) => {
-          stopPlay();
-          currentMcIdx = parseInt(e.target.value, 10);
-          stepIdx = 0;
-          renderCurrentItem();
-        };
-      }
-
-      renderCurrentItem();
-    }
-
-    function getCurrentLab() {
-      return activeTrack === 'diy' ? DIY_LABS[currentDiyIdx] : MC_LABS[currentMcIdx];
-    }
-
-    function renderCurrentItem() {
-      const item = getCurrentLab();
-      if (!item) return;
-
-      document.getElementById('badge-category').textContent = activeTrack === 'diy' ? 'SimuLearn DIY' : 'Micro-Credential';
-      document.getElementById('badge-status').textContent = item.status || 'Active';
-      document.getElementById('lab-title').textContent = activeTrack === 'diy' ? `DIY #${item.number}: ${item.title}` : `${item.title}`;
-      document.getElementById('lab-desc').textContent = item.eli5Summary || item.bigPictureAnalogy || '';
-
-      const sWrap = document.getElementById('lab-services');
-      sWrap.innerHTML = (item.awsServices || []).map(s => 
-        `<span class="px-2.5 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] font-medium">${s}</span>`
-      ).join('');
-
-      renderFlow();
-      renderFixes();
-      renderExplain();
-    }
-
-    function renderFlow() {
-      const item = getCurrentLab();
-      if (!item || !item.architectureSteps || item.architectureSteps.length === 0) return;
-
-      const svg = document.getElementById('arch-svg');
-      const step = item.architectureSteps[stepIdx] || item.architectureSteps[0];
-      const nodes = item.architectureNodes || [];
-      const map = new Map(nodes.map(n => [n.id, n]));
-      const W = 114, H = 48;
-      const ctr = n => n ? ({ x: n.x + W / 2, y: n.y + H / 2 }) : ({ x: 0, y: 0 });
-
-      const edges = item.architectureSteps.map(s => {
-        const a = ctr(map.get(s.from)), b = ctr(map.get(s.to));
-        return `<line class="${s === step ? 'edge-active' : 'edge-base'}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" />`;
-      }).join('');
-
-      const renderedNodes = nodes.map(n => {
-        const cls = n.id === step.to ? 'node-active node-target' : n.id === step.from ? 'node-active' : '';
-        return `<g class="${cls}" style="cursor:pointer" data-nid="${n.id}">
-          <rect class="node-rect" x="${n.x}" y="${n.y}" width="${W}" height="${H}" rx="9"/>
-          <text x="${n.x + W/2}" y="${n.y + 20}" text-anchor="middle" fill="var(--foreground)" font-size="11" font-weight="600">${n.label}</text>
-          <text x="${n.x + W/2}" y="${n.y + 36}" text-anchor="middle" fill="var(--muted-foreground)" font-size="9.5">${n.sub}</text>
-        </g>`;
-      }).join('');
-
-      const targetNode = map.get(step.to) || nodes[0];
-      const pt = ctr(targetNode);
-      svg.innerHTML = `${edges}${renderedNodes}<circle class="packet-dot" cx="${pt.x}" cy="${pt.y}" r="7"/>`;
-
-      svg.querySelectorAll('[data-nid]').forEach(el => {
-        el.onclick = () => {
-          const i = item.architectureSteps.findIndex(s => s.to === el.dataset.nid || s.from === el.dataset.nid);
-          if (i >= 0) { stopPlay(); stepIdx = i; renderFlow(); }
-        };
-      });
-
-      document.getElementById('step-pills').innerHTML = item.architectureSteps.map((_, i) =>
-        `<button data-i="${i}" class="px-2.5 py-1 rounded-full text-xs font-semibold border border-[var(--border)] ${i === stepIdx ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--secondary)] text-[var(--secondary-foreground)]'}">Step ${i + 1}</button>`
-      ).join('');
-      document.querySelectorAll('#step-pills button').forEach(b => b.onclick = () => { stopPlay(); stepIdx = +b.dataset.i; renderFlow(); });
-
-      document.getElementById('step-box').innerHTML = `
-        <div class="text-sm font-semibold">${step.title}</div>
-        <div class="text-sm mt-1">${step.layman}</div>
-        <div class="text-xs text-[var(--muted-foreground)] mt-1"><strong>Technical:</strong> ${step.detail}</div>`;
-    }
-
-    function stopPlay() { clearInterval(timer); timer = null; document.getElementById('play-btn').textContent = 'Play'; }
-    document.getElementById('play-btn').onclick = () => {
-      const item = getCurrentLab();
-      if (!item || !item.architectureSteps) return;
-      if (timer) return stopPlay();
-      document.getElementById('play-btn').textContent = 'Pause';
-      timer = setInterval(() => { stepIdx = (stepIdx + 1) % item.architectureSteps.length; renderFlow(); }, 3000);
-    };
-    document.getElementById('prev-btn').onclick = () => { 
-      const item = getCurrentLab();
-      if (!item || !item.architectureSteps) return;
-      stopPlay(); 
-      stepIdx = (stepIdx - 1 + item.architectureSteps.length) % item.architectureSteps.length; 
-      renderFlow(); 
-    };
-    document.getElementById('next-btn').onclick = () => { 
-      const item = getCurrentLab();
-      if (!item || !item.architectureSteps) return;
-      stopPlay(); 
-      stepIdx = (stepIdx + 1) % item.architectureSteps.length; 
-      renderFlow(); 
-    };
-
-    function renderFixes() {
-      const item = getCurrentLab();
-      const wrap = document.getElementById('panel-fixes');
-      if (!item || !item.diyFixes) { wrap.innerHTML = '<p class="text-xs text-[var(--muted-foreground)]">No fixes recorded.</p>'; return; }
-
-      const esc = s => String(s || '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-      wrap.innerHTML = item.diyFixes.map((f, i) => {
-        const key = `${activeTrack}-${i}`;
-        const mode = fixState[key] || 'fixed';
-        const isB = mode === 'broken';
-        const ex = (f.codeExplained || []).map(entry => `<li><code>${esc(entry.part)}</code> — ${esc(entry.meaning)}</li>`).join('');
-        return `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] font-semibold">${f.tag}</span>
-              <h3 class="text-sm font-semibold mt-1">${f.title}</h3>
-            </div>
-            <div class="inline-flex border border-[var(--border)] rounded-lg overflow-hidden text-xs">
-              <button data-fi="${key}" data-m="broken" class="px-2.5 py-1 font-semibold ${isB ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-transparent text-[var(--muted-foreground)]'}">Broken ❌</button>
-              <button data-fi="${key}" data-m="fixed" class="px-2.5 py-1 font-semibold ${!isB ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-transparent text-[var(--muted-foreground)]'}">Fixed ✅</button>
-            </div>
-          </div>
-          <div class="font-mono text-xs p-3 rounded-lg bg-[var(--content)] border border-[var(--border)] overflow-x-auto whitespace-pre-wrap">${isB ? f.beforeVisual : f.afterVisual}</div>
-          <p class="text-xs"><strong>${isB ? 'Problem:' : 'Solution:'}</strong> ${isB ? f.problemLayman : f.fixLayman}</p>
-          <p class="text-xs text-[var(--muted-foreground)]"><strong>Analogy:</strong> ${f.analogy}</p>
-          ${f.codeSnippet ? `<details class="pt-1"><summary class="text-xs font-semibold cursor-pointer text-[var(--primary)]">Code Snippet &amp; Breakdown</summary><pre class="font-mono text-xs p-3 mt-2 rounded-lg bg-[var(--content)] border border-[var(--border)] overflow-x-auto">${esc(f.codeSnippet)}</pre><ul class="text-xs space-y-1 mt-2 pl-4 list-disc text-[var(--muted-foreground)]">${ex}</ul></details>` : ''}
-        </div>`;
-      }).join('');
-
-      wrap.querySelectorAll('[data-fi]').forEach(b => b.onclick = () => { 
-        fixState[b.dataset.fi] = b.dataset.m; 
-        renderFixes(); 
-      });
-    }
-
-    function renderExplain() {
-      const item = getCurrentLab();
-      const wrap = document.getElementById('panel-explain');
-      if (!item) return;
-
-      wrap.innerHTML = `
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
-          <h2 class="text-sm font-semibold flex items-center gap-2"><span>💡</span> Big-Picture Layman Analogy</h2>
-          <p class="text-xs leading-relaxed text-[var(--foreground)]">${item.bigPictureAnalogy || ''}</p>
-        </div>
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
-          <h2 class="text-sm font-semibold flex items-center gap-2"><span>⏱️</span> 30-Second Interview Elevator Pitch</h2>
-          <p class="text-xs leading-relaxed text-[var(--foreground)]">${item.elevatorPitch30s || ''}</p>
-        </div>
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
-          <h2 class="text-sm font-semibold flex items-center gap-2"><span>🎴</span> Technical Flashcards (Click Card to Reveal)</h2>
-          <div class="space-y-2">
-            ${(item.flashcards || []).map(c => `<div class="fc bg-[var(--content)] border border-[var(--border)] rounded-lg p-3 cursor-pointer hover:border-[var(--primary)] transition-colors">
-              <div class="text-xs font-semibold text-[var(--foreground)]">${c.q}</div>
-              <div class="fc-a hidden text-xs text-[var(--muted-foreground)] mt-2 pt-2 border-t border-[var(--border)] leading-relaxed">${c.a}</div>
-            </div>`).join('')}
-          </div>
-        </div>`;
-
-      wrap.querySelectorAll('.fc').forEach(c => c.onclick = () => c.querySelector('.fc-a').classList.toggle('hidden'));
-    }
-
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll('.tab-btn').forEach(b => {
-          const on = b === btn;
-          b.className = `tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold ${on ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)]'}`;
-        });
-        ['flow', 'fixes', 'explain'].forEach(p => document.getElementById(`panel-${p}`).classList.toggle('hidden', p !== btn.dataset.tab));
-      };
-    });
 
     const EMBEDDED_DIY_LABS = [
       {
@@ -637,12 +550,6 @@
           { from: "sup", to: "rank", title: "3. Candidate Ranking", layman: "Nova Pro ranks candidates using stable prefix to hit discounted cache reads.", detail: "llm.inference span, CostLedger entry, CostUSD metric." },
           { from: "sup", to: "rec", title: "4. Grounding & Recommendation", layman: "Recommendation agent generates shopper response and records grounding.", detail: "llm.inference span with recommendation.grounded." }
         ],
-        architectureSteps: [
-          { from: "client", to: "sup", title: "1. Root Span & Ingestion", layman: "Shopper request starts root OpenTelemetry agent.invoke span in supervisor.", detail: "Captures conversation.id, customer.tier, and dispatch_mode." },
-          { from: "sup", to: "ret", title: "2. Parallel Retrieval", layman: "Retrieval agent fetches product candidates in a single batch read.", detail: "context.retrieval span wrapping dynamodb.batch_get_item." },
-          { from: "sup", to: "rank", title: "3. Candidate Ranking", layman: "Nova Pro ranks candidates using stable prefix to hit discounted cache reads.", detail: "llm.inference span, CostLedger entry, CostUSD metric." },
-          { from: "sup", to: "rec", title: "4. Grounding & Recommendation", layman: "Recommendation agent generates shopper response and records grounding.", detail: "llm.inference span with recommendation.grounded." }
-        ],
         diyFixes: [
           { tag: "OpenTelemetry Tracing", title: "1. End-to-End Tracing & Cost Attribution", beforeVisual: "Zero X-Ray traces, $0.00 cost, untraceable logs ❌", afterVisual: "Complete X-Ray service graph, CostUSD per tier, 32-hex trace_id logs ✅", problemLayman: "Agents emitted no spans, no cost metrics, and logs could not be linked to traces.", fixLayman: "Added OpenTelemetry tracers across all agents, calculated token costs with cache splits, and injected trace_id into structured logs.", analogy: "Giving every station worker an electronic badge and barcode scanner.", codeSnippet: "with tracer.start_as_current_span('llm.inference') as span:\n    cost = _record_cost(conversation_id, tier, in_tok, out_tok, cache_read, cache_write)\n    span.set_attribute('cost.usd', cost)" },
           { tag: "DynamoDB Optimization", title: "2. DynamoDB N+1 Latency Fix & Parallel Dispatch", beforeVisual: "Sequential GetItem loop + serial dispatch: p99 = 353.37 ms ❌", afterVisual: "Single batch_get_item + parallel dispatch: p99 = 279.72 ms ✅", problemLayman: "Retrieval performed sequential get_item calls in an N+1 loop, inflating latency.", fixLayman: "Replaced loop with dynamodb.batch_get_item and rolled runtime with DISPATCH_MODE=parallel.", analogy: "Ordering all items in one box instead of sending a courier for each apple.", codeSnippet: "resp = dynamodb.batch_get_item(RequestItems={PRODUCT_CORPUS_TABLE: {'Keys': [{'product_id': pid} for pid in candidate_ids]}})" },
@@ -654,6 +561,251 @@
         ]
       }
     ];
+
+    async function init() {
+      DIY_LABS = EMBEDDED_DIY_LABS;
+
+      const btnDiy = document.getElementById('track-btn-diy');
+      const btnMc = document.getElementById('track-btn-mc');
+
+      btnDiy.onclick = () => {
+        if (activeTrack === 'diy') return;
+        activeTrack = 'diy';
+        btnDiy.style.backgroundColor = 'var(--primary)';
+        btnDiy.style.color = 'var(--primary-fg)';
+        btnMc.style.backgroundColor = 'transparent';
+        btnMc.style.color = 'var(--text-muted)';
+        populateSelector();
+      };
+
+      btnMc.onclick = () => {
+        if (activeTrack === 'mc') return;
+        activeTrack = 'mc';
+        btnMc.style.backgroundColor = 'var(--primary)';
+        btnMc.style.color = 'var(--primary-fg)';
+        btnDiy.style.backgroundColor = 'transparent';
+        btnDiy.style.color = 'var(--text-muted)';
+        populateSelector();
+      };
+
+      populateSelector();
+    }
+
+    function populateSelector() {
+      stopPlay();
+      stepIdx = 0;
+      const selector = document.getElementById('lab-select');
+      const label = document.getElementById('lab-select-label');
+      selector.innerHTML = '';
+
+      if (activeTrack === 'diy') {
+        label.textContent = 'Select DIY Lab:';
+        DIY_LABS.forEach((lab, i) => {
+          const opt = document.createElement('option');
+          opt.value = i;
+          opt.textContent = `DIY #${lab.number}: ${lab.shortTitle || lab.title}`;
+          selector.appendChild(opt);
+        });
+        selector.value = currentDiyIdx;
+        selector.onchange = (e) => {
+          stopPlay();
+          currentDiyIdx = parseInt(e.target.value, 10);
+          stepIdx = 0;
+          renderCurrentItem();
+        };
+      } else {
+        label.textContent = 'Select Credential:';
+        MC_LABS.forEach((mc, i) => {
+          const opt = document.createElement('option');
+          opt.value = i;
+          opt.textContent = `${mc.title}`;
+          selector.appendChild(opt);
+        });
+        selector.value = currentMcIdx;
+        selector.onchange = (e) => {
+          stopPlay();
+          currentMcIdx = parseInt(e.target.value, 10);
+          stepIdx = 0;
+          renderCurrentItem();
+        };
+      }
+
+      renderCurrentItem();
+    }
+
+    function getCurrentLab() {
+      return activeTrack === 'diy' ? DIY_LABS[currentDiyIdx] : MC_LABS[currentMcIdx];
+    }
+
+    function renderCurrentItem() {
+      const item = getCurrentLab();
+      if (!item) return;
+
+      document.getElementById('badge-category').textContent = activeTrack === 'diy' ? 'SimuLearn DIY' : 'Micro-Credential';
+      document.getElementById('badge-status').textContent = item.status || 'Active';
+      document.getElementById('lab-title').textContent = activeTrack === 'diy' ? `DIY #${item.number}: ${item.title}` : `${item.title}`;
+      document.getElementById('lab-desc').textContent = item.eli5Summary || item.bigPictureAnalogy || '';
+
+      const sWrap = document.getElementById('lab-services');
+      sWrap.innerHTML = (item.awsServices || []).map(s => 
+        `<span class="px-2.5 py-0.5 rounded-full border font-medium" style="background-color: var(--secondary); color: var(--secondary-fg); border-color: var(--border);">${s}</span>`
+      ).join('');
+
+      renderFlow();
+      renderFixes();
+      renderExplain();
+    }
+
+    function renderFlow() {
+      const item = getCurrentLab();
+      if (!item || !item.architectureSteps || item.architectureSteps.length === 0) return;
+
+      const svg = document.getElementById('arch-svg');
+      const step = item.architectureSteps[stepIdx] || item.architectureSteps[0];
+      const nodes = item.architectureNodes || [];
+      const map = new Map(nodes.map(n => [n.id, n]));
+      const W = 114, H = 48;
+      const ctr = n => n ? ({ x: n.x + W / 2, y: n.y + H / 2 }) : ({ x: 0, y: 0 });
+
+      const edges = item.architectureSteps.map(s => {
+        const a = ctr(map.get(s.from)), b = ctr(map.get(s.to));
+        return `<line class="${s === step ? 'edge-active' : 'edge-base'}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" />`;
+      }).join('');
+
+      const renderedNodes = nodes.map(n => {
+        const cls = n.id === step.to ? 'node-active node-target' : n.id === step.from ? 'node-active' : '';
+        return `<g class="${cls}" style="cursor:pointer" data-nid="${n.id}">
+          <rect class="node-rect" x="${n.x}" y="${n.y}" width="${W}" height="${H}" rx="9"/>
+          <text x="${n.x + W/2}" y="${n.y + 20}" text-anchor="middle" fill="var(--text-main)" font-size="11" font-weight="600">${n.label}</text>
+          <text x="${n.x + W/2}" y="${n.y + 36}" text-anchor="middle" fill="var(--text-muted)" font-size="9.5">${n.sub}</text>
+        </g>`;
+      }).join('');
+
+      const targetNode = map.get(step.to) || nodes[0];
+      const pt = ctr(targetNode);
+      svg.innerHTML = `${edges}${renderedNodes}<circle class="packet-dot" cx="${pt.x}" cy="${pt.y}" r="7"/>`;
+
+      svg.querySelectorAll('[data-nid]').forEach(el => {
+        el.onclick = () => {
+          const i = item.architectureSteps.findIndex(s => s.to === el.dataset.nid || s.from === el.dataset.nid);
+          if (i >= 0) { stopPlay(); stepIdx = i; renderFlow(); }
+        };
+      });
+
+      document.getElementById('step-pills').innerHTML = item.architectureSteps.map((_, i) => {
+        const active = i === stepIdx;
+        const bg = active ? 'var(--primary)' : 'var(--secondary)';
+        const fg = active ? 'var(--primary-fg)' : 'var(--secondary-fg)';
+        return `<button data-i="${i}" class="px-2.5 py-1 rounded-full text-xs font-semibold border" style="background-color: ${bg}; color: ${fg}; border-color: var(--border);">Step ${i + 1}</button>`;
+      }).join('');
+      document.querySelectorAll('#step-pills button').forEach(b => b.onclick = () => { stopPlay(); stepIdx = +b.dataset.i; renderFlow(); });
+
+      document.getElementById('step-box').innerHTML = `
+        <div class="text-sm font-semibold" style="color: var(--text-main);">${step.title}</div>
+        <div class="text-sm mt-1" style="color: var(--text-main);">${step.layman}</div>
+        <div class="text-xs mt-1" style="color: var(--text-muted);"><strong>Technical:</strong> ${step.detail}</div>`;
+    }
+
+    function stopPlay() { clearInterval(timer); timer = null; document.getElementById('play-btn').textContent = 'Play'; }
+    document.getElementById('play-btn').onclick = () => {
+      const item = getCurrentLab();
+      if (!item || !item.architectureSteps) return;
+      if (timer) return stopPlay();
+      document.getElementById('play-btn').textContent = 'Pause';
+      timer = setInterval(() => { stepIdx = (stepIdx + 1) % item.architectureSteps.length; renderFlow(); }, 3000);
+    };
+    document.getElementById('prev-btn').onclick = () => { 
+      const item = getCurrentLab();
+      if (!item || !item.architectureSteps) return;
+      stopPlay(); 
+      stepIdx = (stepIdx - 1 + item.architectureSteps.length) % item.architectureSteps.length; 
+      renderFlow(); 
+    };
+    document.getElementById('next-btn').onclick = () => { 
+      const item = getCurrentLab();
+      if (!item || !item.architectureSteps) return;
+      stopPlay(); 
+      stepIdx = (stepIdx + 1) % item.architectureSteps.length; 
+      renderFlow(); 
+    };
+
+    function renderFixes() {
+      const item = getCurrentLab();
+      const wrap = document.getElementById('panel-fixes');
+      if (!item || !item.diyFixes) { wrap.innerHTML = `<p class="text-xs" style="color: var(--text-muted);">No fixes recorded.</p>`; return; }
+
+      const esc = s => String(s || '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+      wrap.innerHTML = item.diyFixes.map((f, i) => {
+        const key = `${activeTrack}-${i}`;
+        const mode = fixState[key] || 'fixed';
+        const isB = mode === 'broken';
+        const ex = (f.codeExplained || []).map(entry => `<li><code>${esc(entry.part)}</code> — ${esc(entry.meaning)}</li>`).join('');
+        return `<div class="border rounded-xl p-4 space-y-2.5" style="background-color: var(--card-bg); border-color: var(--border);">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs px-2.5 py-0.5 rounded-full border font-semibold" style="background-color: var(--secondary); color: var(--secondary-fg); border-color: var(--border);">${f.tag}</span>
+              <h3 class="text-sm font-semibold mt-1" style="color: var(--text-main);">${f.title}</h3>
+            </div>
+            <div class="inline-flex border rounded-lg overflow-hidden text-xs" style="border-color: var(--border);">
+              <button data-fi="${key}" data-m="broken" class="px-2.5 py-1 font-semibold" style="${isB ? 'background-color: var(--primary); color: var(--primary-fg);' : 'background-color: transparent; color: var(--text-muted);'}">Broken ❌</button>
+              <button data-fi="${key}" data-m="fixed" class="px-2.5 py-1 font-semibold" style="${!isB ? 'background-color: var(--primary); color: var(--primary-fg);' : 'background-color: transparent; color: var(--text-muted);'}">Fixed ✅</button>
+            </div>
+          </div>
+          <div class="font-mono text-xs p-3 rounded-lg border overflow-x-auto whitespace-pre-wrap" style="background-color: var(--content-bg); border-color: var(--border); color: var(--text-main);">${isB ? f.beforeVisual : f.afterVisual}</div>
+          <p class="text-xs" style="color: var(--text-main);"><strong>${isB ? 'Problem:' : 'Solution:'}</strong> ${isB ? f.problemLayman : f.fixLayman}</p>
+          <p class="text-xs" style="color: var(--text-muted);"><strong>Analogy:</strong> ${f.analogy}</p>
+          ${f.codeSnippet ? `<details class="pt-1"><summary class="text-xs font-semibold cursor-pointer" style="color: var(--primary);">Code Snippet &amp; Breakdown</summary><pre class="font-mono text-xs p-3 mt-2 rounded-lg border overflow-x-auto" style="background-color: var(--content-bg); border-color: var(--border); color: var(--text-main);">${esc(f.codeSnippet)}</pre><ul class="text-xs space-y-1 mt-2 pl-4 list-disc" style="color: var(--text-muted);">${ex}</ul></details>` : ''}
+        </div>`;
+      }).join('');
+
+      wrap.querySelectorAll('[data-fi]').forEach(b => b.onclick = () => { 
+        fixState[b.dataset.fi] = b.dataset.m; 
+        renderFixes(); 
+      });
+    }
+
+    function renderExplain() {
+      const item = getCurrentLab();
+      const wrap = document.getElementById('panel-explain');
+      if (!item) return;
+
+      wrap.innerHTML = `
+        <div class="border rounded-xl p-4 space-y-2" style="background-color: var(--card-bg); border-color: var(--border);">
+          <h2 class="text-sm font-semibold flex items-center gap-2" style="color: var(--text-main);"><span>💡</span> Big-Picture Layman Analogy</h2>
+          <p class="text-xs leading-relaxed" style="color: var(--text-main);">${item.bigPictureAnalogy || ''}</p>
+        </div>
+        <div class="border rounded-xl p-4 space-y-2" style="background-color: var(--card-bg); border-color: var(--border);">
+          <h2 class="text-sm font-semibold flex items-center gap-2" style="color: var(--text-main);"><span>⏱️</span> 30-Second Interview Elevator Pitch</h2>
+          <p class="text-xs leading-relaxed" style="color: var(--text-main);">${item.elevatorPitch30s || ''}</p>
+        </div>
+        <div class="border rounded-xl p-4 space-y-2" style="background-color: var(--card-bg); border-color: var(--border);">
+          <h2 class="text-sm font-semibold flex items-center gap-2" style="color: var(--text-main);"><span>🎴</span> Technical Flashcards (Click Card to Reveal)</h2>
+          <div class="space-y-2">
+            ${(item.flashcards || []).map(c => `<div class="fc border rounded-lg p-3 cursor-pointer transition-colors" style="background-color: var(--content-bg); border-color: var(--border);">
+              <div class="text-xs font-semibold" style="color: var(--text-main);">${c.q}</div>
+              <div class="fc-a hidden text-xs mt-2 pt-2 border-t leading-relaxed" style="color: var(--text-muted); border-color: var(--border);">${c.a}</div>
+            </div>`).join('')}
+          </div>
+        </div>`;
+
+      wrap.querySelectorAll('.fc').forEach(c => c.onclick = () => c.querySelector('.fc-a').classList.toggle('hidden'));
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          const on = b === btn;
+          if (on) {
+            b.style.backgroundColor = 'var(--primary)';
+            b.style.color = 'var(--primary-fg)';
+          } else {
+            b.style.backgroundColor = 'var(--card-bg)';
+            b.style.color = 'var(--text-muted)';
+          }
+        });
+        ['flow', 'fixes', 'explain'].forEach(p => document.getElementById(`panel-${p}`).classList.toggle('hidden', p !== btn.dataset.tab));
+      };
+    });
 
     init();
   </script>
