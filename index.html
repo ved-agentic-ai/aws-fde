@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AWS Learning Hub — SimuLearn DIYs & Micro-Credentials</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    @keyframes dashFlow { to { stroke-dashoffset: -20; } }
+    @keyframes nodePulse {
+      0%, 100% { filter: drop-shadow(0 0 0 rgba(59,130,246,0)); }
+      50% { filter: drop-shadow(0 0 8px rgba(59,130,246,0.55)); }
+    }
+    .edge-base { stroke: var(--border); stroke-width: 2; stroke-dasharray: 5 4; }
+    .edge-active { stroke: var(--primary); stroke-width: 3; stroke-dasharray: 6 4; animation: dashFlow 0.9s linear infinite; }
+    .node-rect { fill: var(--card); stroke: var(--border); stroke-width: 1.5; transition: all 0.25s ease; }
+    .node-active .node-rect { stroke: var(--primary); stroke-width: 2.5; }
+    .node-target .node-rect { animation: nodePulse 1.4s ease-in-out infinite; }
+    .packet-dot { fill: var(--primary); stroke: var(--primary-foreground); stroke-width: 2; transition: cx 0.6s cubic-bezier(0.22,1,0.36,1), cy 0.6s cubic-bezier(0.22,1,0.36,1); }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 md:p-6">
+  <div class="max-w-5xl mx-auto space-y-4">
+    <!-- Top Track Switcher -->
+    <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)]">AWS Learning Hub</span>
+        <span class="text-xs text-[var(--muted-foreground)]">Enterprise Observability &amp; Hands-On Architecture</span>
+      </div>
+      <div class="flex bg-[var(--secondary)] p-1 rounded-xl border border-[var(--border)] gap-1">
+        <button id="track-btn-diy" class="track-btn px-3.5 py-1 rounded-lg text-xs font-bold transition-all text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+          🛠️ SimuLearn DIYs (1-7)
+        </button>
+        <button id="track-btn-mc" class="track-btn px-3.5 py-1 rounded-lg text-xs font-bold transition-all bg-[var(--primary)] text-[var(--primary-foreground)]">
+          🎓 Micro-Credentials (Active)
+        </button>
+      </div>
+    </div>
+
+    <!-- Header / Lab Selector Bar -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 md:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="badge-category" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)]">Micro-Credential</span>
+            <span id="badge-status" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">PASSED / CERTIFIED (7/7 100%) 🏆</span>
+          </div>
+          <h1 id="lab-title" class="text-base md:text-lg font-bold mt-1 text-[var(--foreground)]">AWS Data Lakehouse Demonstrated</h1>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="lab-select" id="lab-select-label" class="text-xs font-semibold text-[var(--muted-foreground)]">Select Credential:</label>
+          <select id="lab-select" class="bg-[var(--content)] border border-[var(--border)] text-xs font-semibold rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]">
+          </select>
+        </div>
+      </div>
+
+      <p id="lab-desc" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
+      <div id="lab-services" class="flex flex-wrap gap-1.5 pt-1 text-xs"></div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="flex flex-wrap gap-2">
+      <button data-tab="flow" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">1. Lakehouse Architecture Flow</button>
+      <button data-tab="fixes" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)]">2. 7 Core Exam Scenarios &amp; Fixes</button>
+      <button data-tab="explain" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)]">3. Interview Pitch &amp; Flashcards</button>
+    </div>
+
+    <!-- Panel 1: Architecture Flow -->
+    <section id="panel-flow" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold">End-to-End Lakehouse Ingestion &amp; Governance Path</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Step-by-step trace from raw ingestion to governed Athena analytics</p>
+        </div>
+        <div class="flex gap-2">
+          <button id="play-btn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">Play</button>
+          <button id="prev-btn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">Prev</button>
+          <button id="next-btn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">Next</button>
+        </div>
+      </div>
+
+      <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3 overflow-hidden">
+        <svg id="arch-svg" viewBox="0 0 650 285" class="w-full h-auto block"></svg>
+      </div>
+
+      <div id="step-pills" class="flex flex-wrap gap-1.5"></div>
+      <div id="step-box" class="bg-[var(--content)] border-l-4 border-[var(--primary)] rounded-lg p-3.5 space-y-1"></div>
+    </section>
+
+    <!-- Panel 2: Fixes -->
+    <section id="panel-fixes" class="hidden space-y-3"></section>
+
+    <!-- Panel 3: Explain to Others -->
+    <section id="panel-explain" class="hidden space-y-3"></section>
+  </div>
+
+  <script>
+    let activeTrack = 'mc'; // Default to active micro-credential track
+    let currentDiyIdx = 6;  // DIY #7
+    let currentMcIdx = 0;   // Data Lakehouse Demonstrated
+    let stepIdx = 0;
+    let timer = null;
+    const fixState = {};
+
+    let DIY_LABS = [];
+    let MC_LABS = [
+      {
+        id: "aws-data-lakehouse-demonstrated",
+        number: 1,
+        title: "AWS Data Lakehouse Demonstrated",
+        shortTitle: "Data Lakehouse Demonstrated",
+        credentialId: "4ef3c4e1-3ed6-40b3-be4d-2ce3d9bf6973",
+        simulearnUrl: "https://credentials.skillbuilder.aws/credential/4ef3c4e1-3ed6-40b3-be4d-2ce3d9bf6973",
+        status: "PASSED / CERTIFIED (7/7 100%)",
+        awsServices: ["AWS Glue (PySpark)", "Apache Iceberg", "AWS Lake Formation", "Amazon Athena", "Amazon Data Firehose", "Amazon EventBridge", "AWS Step Functions", "Amazon S3"],
+        bigPictureAnalogy: "A modern lakehouse combines the cheap, infinite storage of an S3 data lake with the strict transactional guarantees (ACID), schema safety, and row/column security of a traditional data warehouse. If a streaming ingestion pipe drops records or a query takes 30 seconds due to millions of tiny files, the lakehouse degrades. We optimize Apache Iceberg tables with bin-packing compaction, eliminate duplicate order records in Glue ETL, and enforce tag-based and cell-level access control in Lake Formation.",
+        eli5Summary: "We diagnose and repair an enterprise data lakehouse: fixing Glue ETL duplicate orders, troubleshooting Firehose streaming upserts to Apache Iceberg, accelerating Athena queries to sub-5s with compaction, and configuring Lake Formation row/column filters.",
+        elevatorPitch30s: "The AWS Data Lakehouse Demonstrated credential validates production-grade data engineering on AWS. Key capabilities include configuring Apache Iceberg tables with ACID upserts via Amazon Data Firehose, eliminating duplicate records using Glue PySpark windowing, achieving sub-5-second Athena query performance through bin-pack compaction, and enforcing fine-grained row- and column-level governance using AWS Lake Formation LF-Tags and data cell filters.",
+        architectureNodes: [
+          { id: "stream", label: "Streaming Ingest", sub: "Data Firehose", x: 45, y: 48 },
+          { id: "batch", label: "Batch Ingest", sub: "S3 + EventBridge", x: 45, y: 232 },
+          { id: "glue", label: "ETL Engine", sub: "AWS Glue + Step Functions", x: 215, y: 232 },
+          { id: "iceberg", label: "Iceberg Lakehouse", sub: "Amazon S3 Warehouse", x: 375, y: 140 },
+          { id: "lf", label: "Governance Gate", sub: "Lake Formation (Tags/Filters)", x: 375, y: 48 },
+          { id: "athena", label: "Query Engine", sub: "Amazon Athena (Sub-5s)", x: 535, y: 140 }
+        ],
+        architectureSteps: [
+          { from: "stream", to: "iceberg", title: "1. Streaming Delivery to Iceberg", layman: "Amazon Data Firehose streams continuous updates and deletes directly into Iceberg tables using equality field IDs.", detail: "Requires equality field ID matching and Lake Formation GetDataAccess IAM permissions." },
+          { from: "batch", to: "glue", title: "2. Event-Driven Vendor Ingestion", layman: "S3 PutObject emits events to Amazon EventBridge, triggering Step Functions and Glue PySpark jobs.", detail: "EventBridge rule filters on bucket/prefix; invokes state machine." },
+          { from: "glue", to: "iceberg", title: "3. Deduplication & Transformation", layman: "Glue PySpark deduplicates order batches using Window row_number() and enables job bookmarks.", detail: "Prevents duplicate records across repeated file re-deliveries." },
+          { from: "iceberg", to: "lf", title: "4. Fine-Grained Lake Formation Governance", layman: "Lake Formation enforces LF-Tags for role permissions and Data Cell Filters for masking.", detail: "Regional managers see their region only; marketing sees customer tables with SSN/card columns masked." },
+          { from: "lf", to: "athena", title: "5. Governed Sub-5s Athena Analytics", layman: "Athena queries run in under 5 seconds following Iceberg bin-pack compaction and partition pruning.", detail: "OPTIMIZE ... REWRITE DATA USING BIN_PACK resolves the small-file latency bottleneck." }
+        ],
+        diyFixes: [
+          {
+            tag: "AWS Glue Deduplication",
+            title: "1. Eliminate Duplicate Order Ingestion",
+            beforeVisual: "Raw batch with duplicate order_id -> Duplicate rows in Lakehouse ❌",
+            afterVisual: "PySpark Window row_number() over order_id -> Exactly-one latest row ✅",
+            problemLayman: "Upstream systems re-sent order batches, causing duplicate rows in the analytics tables.",
+            fixLayman: "Implemented PySpark Window deduplication on primary key + latest timestamp, and enabled Glue Job Bookmarking.",
+            analogy: "Checking off receipt numbers so you never ring up the same customer twice.",
+            codeSnippet: "windowSpec = Window.partitionBy('order_id').orderBy(col('updated_at').desc())\ndeduped_df = df.withColumn('row_num', row_number().over(windowSpec)).filter(col('row_num') == 1).drop('row_num')",
+            codeExplained": [
+              { part: "Window.partitionBy('order_id')", meaning: "Groups all records sharing the same unique order identifier." },
+              { part: "filter(col('row_num') == 1)", meaning: "Retains only the single most recently updated record per order ID." }
+            ]
+          },
+          {
+            tag: "Firehose & Iceberg",
+            title: "2. Troubleshoot Firehose Streaming Upserts",
+            beforeVisual: "Firehose streaming failure -> Records dumped to s3://errors/ ❌",
+            afterVisual: "Direct delivery to Apache Iceberg table with ACID upsert ✅",
+            problemLayman: "Streaming delivery failed because the Iceberg table lacked an equality field ID and Firehose lacked Lake Formation data access.",
+            fixLayman: "Aligned table equality field IDs with the incoming payload key and granted lakeformation:GetDataAccess to Firehose's role.",
+            analogy: "Making sure the delivery envelope has the exact apartment number and the courier has the key to the lobby.",
+            codeSnippet: "# Iceberg Table Equality Field ID (Primary Key) Configuration\n# Ensures Firehose matches update records against existing partition keys\nlakeformation:GetDataAccess on Iceberg Table ARN",
+            codeExplained": [
+              { part: "Equality Field ID", meaning: "Iceberg metadata attribute defining the unique key used to match and update rows." }
+            ]
+          },
+          {
+            tag: "Query Optimization",
+            title: "3. Sub-5-Second Athena Performance (Bin-Packing)",
+            beforeVisual: "Thousands of tiny 100KB files -> Athena query runtime: 25.4s ❌",
+            afterVisual: "OPTIMIZE bin-pack compaction -> Athena query runtime: 2.1s (Sub-5s SLA) ✅",
+            problemLayman: "Frequent streaming writes generated thousands of tiny files, causing massive metadata overhead in Athena.",
+            fixLayman: "Ran Iceberg OPTIMIZE REWRITE DATA USING BIN_PACK to merge tiny files into balanced 128MB Parquet files.",
+            analogy: "Packing 100 loose sheets into a neatly organized folder so you can find information instantly.",
+            codeSnippet: "OPTIMIZE lakehouse_db.orders REWRITE DATA USING BIN_PACK;\nVACUUM lakehouse_db.orders;",
+            codeExplained": [
+              { part: "REWRITE DATA USING BIN_PACK", meaning: "Compacts small files into optimal target sizes without altering table contents." },
+              { part: "VACUUM", meaning: "Expires old snapshot metadata and removes unreferenced orphan data files." }
+            ]
+          },
+          {
+            tag: "Lake Formation",
+            title: "4. Tag-Based Access Control & Data Cell Filters",
+            beforeVisual: "Interns can see confidential data; Marketing can see raw SSNs ❌",
+            afterVisual: "LF-Tags assign Public/Internal access; Data Filters mask sensitive columns ✅",
+            problemLayman: "All roles had broad access to raw tables without compliance isolation.",
+            fixLayman: "Configured LF-Tags for role-based permissions and Data Cell Filters for row-level regional isolation and column masking.",
+            analogy: "Giving interns badges that only unlock public lobby areas, and redacting credit card numbers on customer summaries.",
+            codeSnippet: "-- Data Cell Filter Example (Row filter + column restriction)\nRow filter expression: region = 'us-east'\nExcluded columns: ssn, credit_card_num",
+            codeExplained": [
+              { part: "Data Cell Filter", meaning: "Enforces simultaneous row filtering and column-level masking in a single Lake Formation grant." }
+            ]
+          }
+        ],
+        flashcards: [
+          { q: "Why use Apache Iceberg tables instead of standard Hive tables in a modern S3 lakehouse?", a: "Apache Iceberg provides ACID transactions, snapshot isolation, hidden partitioning, in-place schema evolution, and atomic merge/upsert operations without needing to rewrite entire partitions." },
+          { q: "How does OPTIMIZE ... BIN_PACK resolve the 'small file problem' in Amazon Athena?", a: "Streaming ingestion often creates thousands of tiny Parquet files. Bin-pack compaction combines these small files into larger, uniform files (e.g., 128MB–512MB), reducing S3 GET requests and query metadata scanning time." },
+          { q: "What is the difference between Lake Formation LF-Tags and Data Cell Filters?", a: "LF-Tags provide coarse-grained Tag-Based Access Control (TBAC) across databases and tables, while Data Cell Filters provide fine-grained row-level filtering and column-level masking on individual tables." }
+        ]
+      }
+    ];
+
+    async function init() {
+      DIY_LABS = EMBEDDED_DIY_LABS;
+
+      const btnDiy = document.getElementById('track-btn-diy');
+      const btnMc = document.getElementById('track-btn-mc');
+
+      btnDiy.onclick = () => {
+        if (activeTrack === 'diy') return;
+        activeTrack = 'diy';
+        btnDiy.className = 'track-btn px-3.5 py-1 rounded-lg text-xs font-bold transition-all bg-[var(--primary)] text-[var(--primary-foreground)]';
+        btnMc.className = 'track-btn px-3.5 py-1 rounded-lg text-xs font-bold transition-all text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+        populateSelector();
+      };
+
+      btnMc.onclick = () => {
+        if (activeTrack === 'mc') return;
+        activeTrack = 'mc';
+        btnMc.className = 'track-btn px-3.5 py-1 rounded-lg text-xs font-bold transition-all bg-[var(--primary)] text-[var(--primary-foreground)]';
+        btnDiy.className = 'track-btn px-3.5 py-1 rounded-lg text-xs font-bold transition-all text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+        populateSelector();
+      };
+
+      populateSelector();
+    }
+
+    function populateSelector() {
+      stopPlay();
+      stepIdx = 0;
+      const selector = document.getElementById('lab-select');
+      const label = document.getElementById('lab-select-label');
+      selector.innerHTML = '';
+
+      if (activeTrack === 'diy') {
+        label.textContent = 'Select DIY Lab:';
+        DIY_LABS.forEach((lab, i) => {
+          const opt = document.createElement('option');
+          opt.value = i;
+          opt.textContent = `DIY #${lab.number}: ${lab.shortTitle || lab.title}`;
+          selector.appendChild(opt);
+        });
+        selector.value = currentDiyIdx;
+        selector.onchange = (e) => {
+          stopPlay();
+          currentDiyIdx = parseInt(e.target.value, 10);
+          stepIdx = 0;
+          renderCurrentItem();
+        };
+      } else {
+        label.textContent = 'Select Credential:';
+        MC_LABS.forEach((mc, i) => {
+          const opt = document.createElement('option');
+          opt.value = i;
+          opt.textContent = `${mc.title}`;
+          selector.appendChild(opt);
+        });
+        selector.value = currentMcIdx;
+        selector.onchange = (e) => {
+          stopPlay();
+          currentMcIdx = parseInt(e.target.value, 10);
+          stepIdx = 0;
+          renderCurrentItem();
+        };
+      }
+
+      renderCurrentItem();
+    }
+
+    function getCurrentLab() {
+      return activeTrack === 'diy' ? DIY_LABS[currentDiyIdx] : MC_LABS[currentMcIdx];
+    }
+
+    function renderCurrentItem() {
+      const item = getCurrentLab();
+      if (!item) return;
+
+      document.getElementById('badge-category').textContent = activeTrack === 'diy' ? 'SimuLearn DIY' : 'Micro-Credential';
+      document.getElementById('badge-status').textContent = item.status || 'Active';
+      document.getElementById('lab-title').textContent = activeTrack === 'diy' ? `DIY #${item.number}: ${item.title}` : `${item.title}`;
+      document.getElementById('lab-desc').textContent = item.eli5Summary || item.bigPictureAnalogy || '';
+
+      const sWrap = document.getElementById('lab-services');
+      sWrap.innerHTML = (item.awsServices || []).map(s => 
+        `<span class="px-2.5 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] font-medium">${s}</span>`
+      ).join('');
+
+      renderFlow();
+      renderFixes();
+      renderExplain();
+    }
+
+    function renderFlow() {
+      const item = getCurrentLab();
+      if (!item || !item.architectureSteps || item.architectureSteps.length === 0) return;
+
+      const svg = document.getElementById('arch-svg');
+      const step = item.architectureSteps[stepIdx] || item.architectureSteps[0];
+      const nodes = item.architectureNodes || [];
+      const map = new Map(nodes.map(n => [n.id, n]));
+      const W = 114, H = 48;
+      const ctr = n => n ? ({ x: n.x + W / 2, y: n.y + H / 2 }) : ({ x: 0, y: 0 });
+
+      const edges = item.architectureSteps.map(s => {
+        const a = ctr(map.get(s.from)), b = ctr(map.get(s.to));
+        return `<line class="${s === step ? 'edge-active' : 'edge-base'}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" />`;
+      }).join('');
+
+      const renderedNodes = nodes.map(n => {
+        const cls = n.id === step.to ? 'node-active node-target' : n.id === step.from ? 'node-active' : '';
+        return `<g class="${cls}" style="cursor:pointer" data-nid="${n.id}">
+          <rect class="node-rect" x="${n.x}" y="${n.y}" width="${W}" height="${H}" rx="9"/>
+          <text x="${n.x + W/2}" y="${n.y + 20}" text-anchor="middle" fill="var(--foreground)" font-size="11" font-weight="600">${n.label}</text>
+          <text x="${n.x + W/2}" y="${n.y + 36}" text-anchor="middle" fill="var(--muted-foreground)" font-size="9.5">${n.sub}</text>
+        </g>`;
+      }).join('');
+
+      const targetNode = map.get(step.to) || nodes[0];
+      const pt = ctr(targetNode);
+      svg.innerHTML = `${edges}${renderedNodes}<circle class="packet-dot" cx="${pt.x}" cy="${pt.y}" r="7"/>`;
+
+      svg.querySelectorAll('[data-nid]').forEach(el => {
+        el.onclick = () => {
+          const i = item.architectureSteps.findIndex(s => s.to === el.dataset.nid || s.from === el.dataset.nid);
+          if (i >= 0) { stopPlay(); stepIdx = i; renderFlow(); }
+        };
+      });
+
+      document.getElementById('step-pills').innerHTML = item.architectureSteps.map((_, i) =>
+        `<button data-i="${i}" class="px-2.5 py-1 rounded-full text-xs font-semibold border border-[var(--border)] ${i === stepIdx ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--secondary)] text-[var(--secondary-foreground)]'}">Step ${i + 1}</button>`
+      ).join('');
+      document.querySelectorAll('#step-pills button').forEach(b => b.onclick = () => { stopPlay(); stepIdx = +b.dataset.i; renderFlow(); });
+
+      document.getElementById('step-box').innerHTML = `
+        <div class="text-sm font-semibold">${step.title}</div>
+        <div class="text-sm mt-1">${step.layman}</div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-1"><strong>Technical:</strong> ${step.detail}</div>`;
+    }
+
+    function stopPlay() { clearInterval(timer); timer = null; document.getElementById('play-btn').textContent = 'Play'; }
+    document.getElementById('play-btn').onclick = () => {
+      const item = getCurrentLab();
+      if (!item || !item.architectureSteps) return;
+      if (timer) return stopPlay();
+      document.getElementById('play-btn').textContent = 'Pause';
+      timer = setInterval(() => { stepIdx = (stepIdx + 1) % item.architectureSteps.length; renderFlow(); }, 3000);
+    };
+    document.getElementById('prev-btn').onclick = () => { 
+      const item = getCurrentLab();
+      if (!item || !item.architectureSteps) return;
+      stopPlay(); 
+      stepIdx = (stepIdx - 1 + item.architectureSteps.length) % item.architectureSteps.length; 
+      renderFlow(); 
+    };
+    document.getElementById('next-btn').onclick = () => { 
+      const item = getCurrentLab();
+      if (!item || !item.architectureSteps) return;
+      stopPlay(); 
+      stepIdx = (stepIdx + 1) % item.architectureSteps.length; 
+      renderFlow(); 
+    };
+
+    function renderFixes() {
+      const item = getCurrentLab();
+      const wrap = document.getElementById('panel-fixes');
+      if (!item || !item.diyFixes) { wrap.innerHTML = '<p class="text-xs text-[var(--muted-foreground)]">No fixes recorded.</p>'; return; }
+
+      const esc = s => String(s || '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+      wrap.innerHTML = item.diyFixes.map((f, i) => {
+        const key = `${activeTrack}-${i}`;
+        const mode = fixState[key] || 'fixed';
+        const isB = mode === 'broken';
+        const ex = (f.codeExplained || []).map(entry => `<li><code>${esc(entry.part)}</code> — ${esc(entry.meaning)}</li>`).join('');
+        return `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] font-semibold">${f.tag}</span>
+              <h3 class="text-sm font-semibold mt-1">${f.title}</h3>
+            </div>
+            <div class="inline-flex border border-[var(--border)] rounded-lg overflow-hidden text-xs">
+              <button data-fi="${key}" data-m="broken" class="px-2.5 py-1 font-semibold ${isB ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-transparent text-[var(--muted-foreground)]'}">Broken ❌</button>
+              <button data-fi="${key}" data-m="fixed" class="px-2.5 py-1 font-semibold ${!isB ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-transparent text-[var(--muted-foreground)]'}">Fixed ✅</button>
+            </div>
+          </div>
+          <div class="font-mono text-xs p-3 rounded-lg bg-[var(--content)] border border-[var(--border)] overflow-x-auto whitespace-pre-wrap">${isB ? f.beforeVisual : f.afterVisual}</div>
+          <p class="text-xs"><strong>${isB ? 'Problem:' : 'Solution:'}</strong> ${isB ? f.problemLayman : f.fixLayman}</p>
+          <p class="text-xs text-[var(--muted-foreground)]"><strong>Analogy:</strong> ${f.analogy}</p>
+          ${f.codeSnippet ? `<details class="pt-1"><summary class="text-xs font-semibold cursor-pointer text-[var(--primary)]">Code Snippet &amp; Breakdown</summary><pre class="font-mono text-xs p-3 mt-2 rounded-lg bg-[var(--content)] border border-[var(--border)] overflow-x-auto">${esc(f.codeSnippet)}</pre><ul class="text-xs space-y-1 mt-2 pl-4 list-disc text-[var(--muted-foreground)]">${ex}</ul></details>` : ''}
+        </div>`;
+      }).join('');
+
+      wrap.querySelectorAll('[data-fi]').forEach(b => b.onclick = () => { 
+        fixState[b.dataset.fi] = b.dataset.m; 
+        renderFixes(); 
+      });
+    }
+
+    function renderExplain() {
+      const item = getCurrentLab();
+      const wrap = document.getElementById('panel-explain');
+      if (!item) return;
+
+      wrap.innerHTML = `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <h2 class="text-sm font-semibold flex items-center gap-2"><span>💡</span> Big-Picture Layman Analogy</h2>
+          <p class="text-xs leading-relaxed text-[var(--foreground)]">${item.bigPictureAnalogy || ''}</p>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <h2 class="text-sm font-semibold flex items-center gap-2"><span>⏱️</span> 30-Second Interview Elevator Pitch</h2>
+          <p class="text-xs leading-relaxed text-[var(--foreground)]">${item.elevatorPitch30s || ''}</p>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <h2 class="text-sm font-semibold flex items-center gap-2"><span>🎴</span> Technical Flashcards (Click Card to Reveal)</h2>
+          <div class="space-y-2">
+            ${(item.flashcards || []).map(c => `<div class="fc bg-[var(--content)] border border-[var(--border)] rounded-lg p-3 cursor-pointer hover:border-[var(--primary)] transition-colors">
+              <div class="text-xs font-semibold text-[var(--foreground)]">${c.q}</div>
+              <div class="fc-a hidden text-xs text-[var(--muted-foreground)] mt-2 pt-2 border-t border-[var(--border)] leading-relaxed">${c.a}</div>
+            </div>`).join('')}
+          </div>
+        </div>`;
+
+      wrap.querySelectorAll('.fc').forEach(c => c.onclick = () => c.querySelector('.fc-a').classList.toggle('hidden'));
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          const on = b === btn;
+          b.className = `tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold ${on ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)]'}`;
+        });
+        ['flow', 'fixes', 'explain'].forEach(p => document.getElementById(`panel-${p}`).classList.toggle('hidden', p !== btn.dataset.tab));
+      };
+    });
+
+    const EMBEDDED_DIY_LABS = [
+      {
+        id: "ontology-polyglot-persistence",
+        number: 1,
+        title: "Ontology-Grounded Polyglot Persistence for Agentic Applications",
+        shortTitle: "Polyglot AI Agents & Knowledge Graph",
+        awsServices: ["IAM", "Amazon DynamoDB", "Neo4j Knowledge Graph", "OpenSearch Serverless", "Aurora pgvector", "Amazon Bedrock"],
+        bigPictureAnalogy: "Imagine a hospital with 3 specialists: a Receptionist (Memory), an Encyclopedia Librarian (Knowledge Graph), and a File Clerk (Search). We gave each agent its own purpose-built database, put strict IAM boundaries so clerks can't peek into private patient chats, linked medical concepts to rules in a Neo4j graph, and combined keyword + AI meaning search using Reciprocal Rank Fusion.",
+        eli5Summary: "We secured and grounded a multi-agent insurance AI assistant across 4 purpose-built databases with an MCP governance layer and IAM least-privilege.",
+        elevatorPitch30s: "We built an ontology-grounded polyglot persistence architecture for an insurance multi-agent assistant on AWS. Using FastMCP and strict IAM boundaries, we isolated DynamoDB chat turns, connected policy classes to audited formulas in Neo4j, fused BM25 and vector rankings via RRF in OpenSearch Serverless, and guarded read sessions against unsafe Cypher admin procedures.",
+        architectureNodes: [
+          { id: "user", label: "Underwriter", sub: "Asks question", x: 45, y: 140 },
+          { id: "orch", label: "Orchestrator", sub: "assistant.py", x: 185, y: 140 },
+          { id: "mcp", label: "MCP Gatekeeper", sub: "mcp_server.py", x: 335, y: 140 },
+          { id: "mem", label: "Agent A: Memory", sub: "DynamoDB", x: 515, y: 48 },
+          { id: "graph", label: "Agent B: Graph", sub: "Neo4j + Bedrock", x: 515, y: 140 },
+          { id: "ret", label: "Agent C: Search", sub: "OpenSearch + Aurora", x: 515, y: 232 }
+        ],
+        architectureSteps: [
+          { from: "user", to: "orch", title: "1. Question Enters", layman: "Underwriter asks about Nexus Tower exclusions and which financial formula applies.", detail: "assistant.py receives prompt and routes through MCP." },
+          { from: "orch", to: "mcp", title: "2. Passes Governed MCP", layman: "Request goes through the MCP Reception Desk enforcing allowlists.", detail: "mcp_server.py exposes 6 approved tools." },
+          { from: "mcp", to: "mem", title: "3. Chat Memory (In Order)", layman: "Agent A reads chat oldest-first (1, 2, 3); search agents are IAM blocked.", detail: "ScanIndexForward=True + McpVectorStoreAccess removed." },
+          { from: "mcp", to: "ret", title: "4. Hybrid Search (RRF)", layman: "Agent C blends keyword search + AI vector search using Reciprocal Rank Fusion.", detail: "1 / (60 + rank) score fusion; benchmarked against pgvector." },
+          { from: "mcp", to: "graph", title: "5. Knowledge Graph Grounding", layman: "Agent B walks Nexus Tower -> CommercialPropertyPolicy -> solvency_ii_ratio.", detail: "Neo4j 3-hop traversal + regex Cypher guard blocking CALL/SHOW." },
+          { from: "ret", to: "user", title: "6. Audited Result", layman: "Agent C pulls exact audited number from Aurora in read-only mode.", detail: "compute_governed_metric executes allow-listed SQL; evidence saved to S3." }
+        ],
+        diyFixes: [
+          { tag: "IAM Boundary", title: "1. Stop Cross-Agent Memory Snooping", beforeVisual: "McpVectorRole --[dynamodb:GetItem]--> claims-sessions ==> ALLOWED ❌", afterVisual: "McpVectorRole --[dynamodb:GetItem]--> claims-sessions ==> implicitDeny ✅", problemLayman: "Search agent had an extra IAM key to snoop into private customer chat sessions.", fixLayman: "Deleted inline McpVectorStoreAccess policy from McpVectorRole, enforcing least-privilege.", analogy: "Giving employees badges that open ONLY their department door.", codeSnippet: "aws iam delete-role-policy --role-name McpVectorRole --policy-name McpVectorStoreAccess" },
+          { tag: "Hybrid Search", title: "2. Reciprocal Rank Fusion (RRF)", beforeVisual: "hybrid_vector_search() -> missing 'score' -> KeyError ❌", afterVisual: "BM25 + k-NN -> RRF score (1 / (60+rank)) -> numeric score ✅", problemLayman: "Keyword and vector searches were combined without ranking points, causing a crash.", fixLayman: "Implemented RRF 1/(60+rank) and attached numeric score to each search result.", analogy: "Combining two judges' Top-10 lists fairly instead of averaging incompatible letter grades.", codeSnippet: "scores[cid] = scores.get(cid, 0.0) + 1.0 / (rrf_k + rank)" }
+        ],
+        flashcards: [
+          { q: "Why polyglot persistence instead of 1 database?", a: "Each database specializes: DynamoDB for fast key-value chat turns, Neo4j for graph hops, OpenSearch for hybrid search, and Aurora PostgreSQL for audited SQL math." }
+        ]
+      },
+      {
+        id: "multi-agent-prior-auth",
+        number: 2,
+        title: "Multi-Agent Prior Authorization System (A2A & AgentCore)",
+        shortTitle: "Multi-Agent Prior Auth (A2A)",
+        awsServices: ["Amazon Bedrock AgentCore Runtime (A2A)", "Amazon Bedrock Nova 2 Lite", "Amazon DynamoDB", "Amazon S3", "AWS IAM"],
+        bigPictureAnalogy: "Imagine a hospital approval desk with 4 sealed booths: Clinical Nurse, Policy Clerk, Medical Reviewer, and Signer. The Orchestrator passes only needed sticky notes, saves game-state bookmarks in DynamoDB after every step, and lets the Medical Reviewer call Policy Matching directly over an intercom if documents are missing.",
+        eli5Summary: "We deployed 4 A2A microservice agents on Bedrock AgentCore, saved states to DynamoDB, enforced privacy scoping, and enabled direct agent-to-agent peer clarification.",
+        elevatorPitch30s: "We built and deployed a 4-agent healthcare Prior Authorization pipeline on Amazon Bedrock AgentCore using A2A JSON-RPC. It features capability discovery via a DynamoDB registry, enum-aware checkpointing, strict context isolation, and scoped agent-to-agent peer clarification.",
+        architectureNodes: [
+          { id: "orch", label: "Orchestrator", sub: "orchestrator.py", x: 50, y: 140 },
+          { id: "ddb", label: "Registry & Checkpoints", sub: "DynamoDB", x: 195, y: 48 },
+          { id: "ext", label: "1. Clinical Extract", sub: "AgentCore A2A", x: 195, y: 232 },
+          { id: "pol", label: "2. Policy Match", sub: "AgentCore A2A", x: 365, y: 140 },
+          { id: "med", label: "3. Med Necessity", sub: "AgentCore + Nova 2", x: 520, y: 48 },
+          { id: "dec", label: "4. Decision Synth", sub: "AgentCore A2A", x: 520, y: 232 }
+        ],
+        architectureSteps: [
+          { from: "orch", to: "ddb", title: "1. Capability Discovery", layman: "Orchestrator asks DynamoDB directory for the right agent capability.", detail: "AgentCardRegistry.discover_by_capability() scans cards." },
+          { from: "orch", to: "ext", title: "2. Clinical Extraction", layman: "Extracts ICD-10 and CPT codes from patient notes.", detail: "clinical_extraction_runtime responds over A2A JSON-RPC." },
+          { from: "orch", to: "pol", title: "3. Policy Matching", layman: "Finds required documents with patient notes stripped out.", detail: "policy_matching_runtime returns required_docs_list." },
+          { from: "orch", to: "med", title: "4. Medical Necessity", layman: "Nova 2 Lite judges medical necessity when documents are present.", detail: "Calls _judge_necessity() via Bedrock Converse." },
+          { from: "med", to: "pol", title: "5. A2A Peer Clarification", layman: "Medical Reviewer asks Policy Clerk directly for missing doc confirmation.", detail: "peer_client calls invoke_agent_runtime with context isolation." },
+          { from: "orch", to: "dec", title: "6. Decision & Save", layman: "Final APPROVE/DENY/PEND determination saved to DynamoDB.", detail: "CheckpointStore saves enum-aware state." }
+        ],
+        diyFixes: [
+          { tag: "DynamoDB Registry", title: "1. Persist Agent Cards Across Processes", beforeVisual: "Process 1 registers -> Process 2 calls discover() ==> AgentNotFoundError ❌", afterVisual: "Process 1 writes DynamoDB -> Process 2 reads DynamoDB ==> Resolved Agent ✅", problemLayman: "Agent directory lived only in memory and was lost on script restarts.", fixLayman: "Wired register() and discover_by_capability() to DynamoDB.", analogy: "Moving phone numbers from scrap paper into a shared office directory.", codeSnippet: "table.put_item(Item={'agent_name': card.agent_name, 'capabilities': card.capabilities})" }
+        ],
+        flashcards: [
+          { q: "Why context isolation in healthcare multi-agent systems?", a: "To protect patient privacy: Policy Matching doesn't need clinical notes, and Medical Reviewers don't need subscriber/billing IDs." }
+        ]
+      },
+      {
+        id: "finetune-llm-sagemaker",
+        number: 3,
+        title: "Fine-Tuning an LLM on Amazon SageMaker",
+        shortTitle: "LoRA Fine-Tuning on SageMaker",
+        awsServices: ["Amazon SageMaker", "AWS Lambda", "Amazon API Gateway", "Amazon CloudFront", "Amazon S3"],
+        bigPictureAnalogy: "Taking a general college graduate (Dolly-v2-3B) and giving them a focused cheat-sheet (LoRA adapter) trained on internal Bedrock FAQs, then setting them up at a dedicated desk (SageMaker Endpoint).",
+        eli5Summary: "We fine-tuned dolly-v2-3b on Bedrock FAQs with LoRA on SageMaker, packaged the adapter, and updated Lambda to route CloudFront traffic to the endpoint.",
+        elevatorPitch30s: "We executed LoRA fine-tuning on an ml.g4dn.2xlarge SageMaker notebook, uploaded the model adapter to S3, deployed a live djl-deepspeed endpoint, and updated the API Gateway Lambda backend.",
+        architectureNodes: [
+          { id: "data", label: "Bedrock FAQs", sub: "amazon_bedrock_faqs.csv", x: 45, y: 140 },
+          { id: "nb", label: "SageMaker Notebook", sub: "ml.g4dn.2xlarge", x: 185, y: 48 },
+          { id: "s3", label: "S3 Artifact", sub: "diy_lora_model.tar.gz", x: 185, y: 232 },
+          { id: "ep", label: "SageMaker Endpoint", sub: "djl-deepspeed", x: 355, y: 140 },
+          { id: "lam", label: "AWS Lambda", sub: "ENDPOINT_NAME", x: 500, y: 48 },
+          { id: "app", label: "Web App", sub: "CloudFront", x: 500, y: 232 }
+        ],
+        architectureSteps: [
+          { from: "data", to: "nb", title: "1. Load FAQ Dataset", layman: "Loads Bedrock Q&A pairs into PyTorch conda environment.", detail: "diy-lab-notebook.ipynb on ml.g4dn.2xlarge." },
+          { from: "nb", to: "s3", title: "2. LoRA Fine-Tuning", layman: "Trains low-rank adapter layers for 10 epochs and zips artifact.", detail: "Uploads diy_lora_model.tar.gz to S3." },
+          { from: "s3", to: "ep", title: "3. Deploy Endpoint", layman: "Spins up live GPU serving endpoint with DeepSpeed.", detail: "Deploy djl-deepspeed 0.22.1 on ml.g4dn.2xlarge." },
+          { from: "ep", to: "lam", title: "4. Wire Lambda Backend", layman: "Points Lambda ENDPOINT_NAME to the new model endpoint.", detail: "Updates Lambda environment variable." },
+          { from: "lam", to: "app", title: "5. Live Q&A Validation", layman: "CloudFront app answers domain-specific Bedrock questions.", detail: "Verified with test queries via API Gateway." }
+        ],
+        diyFixes: [
+          { tag: "LoRA Fine-Tuning", title: "1. Train & Package LoRA Adapter", beforeVisual: "Empty model directory + no Bedrock FAQ knowledge ❌", afterVisual: "s3://.../diy_lora_model.tar.gz created & deployed ✅", problemLayman: "Base model didn't know AWS Bedrock facts.", fixLayman: "Fine-tuned with LoRA PEFT in SageMaker notebook for 10 epochs.", analogy: "Giving a doctor a 1-page update on a new medication instead of redoing medical school.", codeSnippet: "jupyter nbconvert --to notebook --execute diy-lab-notebook.ipynb" }
+        ],
+        flashcards: [
+          { q: "Why LoRA over full model retraining?", a: "LoRA freezes the 3B base parameters and trains tiny rank matrices, drastically reducing GPU memory and training time." }
+        ]
+      },
+      {
+        id: "obo-token-exchange-multi-agent",
+        number: 4,
+        title: "Securing Multi-Agent Workflows with On-Behalf-Of Token Exchange",
+        shortTitle: "OBO Token Exchange (Keycloak + AgentCore)",
+        awsServices: ["Bedrock AgentCore Runtime (JWT)", "Keycloak (RFC 8693 OBO)", "Amazon DynamoDB", "API Gateway", "AWS Secrets Manager"],
+        bigPictureAnalogy: "Instead of handing your master bank key to an advisor to move money, each desk swaps your token at Keycloak for a freshly stamped badge good ONLY for the next desk, preserving your identity while restricting scope.",
+        eli5Summary: "We deployed financial agents with JWT authorizers, enabled inbound authorization headers, and executed Keycloak RFC 8693 OBO token exchange.",
+        elevatorPitch30s: "We secured a 3-agent retail banking delegation chain using OAuth 2.0 OBO token exchange. Each hop narrows audience and scopes to accounts.write while preserving the human subject identity in an auditable DynamoDB trail.",
+        architectureNodes: [
+          { id: "user", label: "Customer (jordan-lee)", sub: "subject_type=human", x: 45, y: 140 },
+          { id: "kc", label: "Keycloak IdP", sub: "RFC 8693 OBO", x: 200, y: 48 },
+          { id: "adv", label: "advisor_agent", sub: "AgentCore + JWT", x: 200, y: 232 },
+          { id: "pay", label: "payments_agent", sub: "aud: payments", x: 370, y: 140 },
+          { id: "api", label: "Accounts API", sub: "API Gateway", x: 515, y: 60 },
+          { id: "ddb", label: "Audit Trail", sub: "DynamoDB", x: 515, y: 220 }
+        ],
+        architectureSteps: [
+          { from: "user", to: "adv", title: "1. Customer Token Ingestion", layman: "Customer signs in and sends transfer request with initial JWT.", detail: "AgentCore Inbound JWT Authorizer validates token." },
+          { from: "adv", to: "kc", title: "2. OBO Token Exchange", layman: "Advisor swaps customer token for a payments_agent-scoped badge.", detail: "Keycloak RFC 8693 exchange sets aud=fsi-retail-payments-agent." },
+          { from: "adv", to: "pay", title: "3. Least-Privilege Gate", layman: "Payments agent checks audience, caller, and accounts.write scope.", detail: "Rejects machine-only or mismatched tokens." },
+          { from: "pay", to: "api", title: "4. Execution & Transfer", layman: "Payments agent calls Accounts API to execute transfer.", detail: "Second OBO token exchange executes transfer." },
+          { from: "pay", to: "ddb", title: "5. Audit Trail Record", layman: "Records trace proving jordan-lee authorized the action.", detail: "Stores sub=jordan-lee and trace_id in DynamoDB." }
+        ],
+        diyFixes: [
+          { tag: "JWT Authorizer", title: "1. Inbound JWT Gate & Header Allowlist", beforeVisual: "No payments_agent + inbound Authorization header stripped ❌", afterVisual: "payments_agent READY + JWT locked to advisor + human ✅", problemLayman: "AgentCore stripped Authorization headers, preventing agents from swapping tokens.", fixLayman: "Allowlisted Authorization header and configured JWT authorizer.", analogy: "Telling building reception to let visitor badges pass through internal security doors.", codeSnippet: "./enable_inbound_auth_header.sh payments" }
+        ],
+        flashcards: [
+          { q: "Why use OBO token exchange?", a: "It prevents privilege escalation by narrowing token scopes at each hop while preserving user identity for auditability." }
+        ]
+      },
+      {
+        id: "agentcore-evaluations-conciseness",
+        number: 5,
+        title: "Measuring Agent Accuracy with AgentCore Evaluations",
+        shortTitle: "AgentCore Evaluations & Prompt Tuning",
+        awsServices: ["Bedrock AgentCore Evaluations", "Bedrock AgentCore Runtime", "Bedrock Nova 2 Lite", "SSM Parameter Store", "AWS Lambda"],
+        bigPictureAnalogy: "Hiring an automated QA judge with a strict conciseness rubric to evaluate a support agent who writes 3-paragraph essays, updating the agent's instructions in Parameter Store, and seeing the score jump from 0.15 to 1.00.",
+        eli5Summary: "We built a custom LLM-as-a-judge conciseness evaluator, tuned system instructions in SSM Parameter Store, and ran 10-session batch evaluations.",
+        elevatorPitch30s: "We built an LLM evaluation pipeline in Bedrock AgentCore Evaluations, created a Trace-level custom conciseness judge with Nova 2 Lite, tuned system prompts via SSM, and elevated conciseness scores from 0.15 to 1.00.",
+        architectureNodes: [
+          { id: "ssm", label: "SSM Parameter Store", sub: "/customer_support_agent", x: 50, y: 55 },
+          { id: "lam", label: "Eval Runner", sub: "Lambda run-eval", x: 50, y: 225 },
+          { id: "agent", label: "Support Agent", sub: "AgentCore Runtime", x: 235, y: 140 },
+          { id: "cw", label: "CloudWatch Traces", sub: "OTel Spans", x: 390, y: 140 },
+          { id: "eval", label: "AgentCore Evaluations", sub: "diy_eval_2", x: 530, y: 140 }
+        ],
+        architectureSteps: [
+          { from: "ssm", to: "agent", title: "1. Tune System Prompt", layman: "Enforced 1-2 sentences under 40 words with no filler.", detail: "Updated SSM Parameter Store version 4." },
+          { from: "lam", to: "agent", title: "2. Run 10 Test Sessions", layman: "Fired 10 benchmark telecom support calls.", detail: "Lambda invokes agent runtime with ground truth." },
+          { from: "agent", to: "cw", title: "3. Capture Traces", layman: "Stores conversation history and answers in trace spans.", detail: "OpenTelemetry captures {context} and {assistant_turn}." },
+          { from: "cw", to: "eval", title: "4. Batch Evaluation", layman: "Judges score Correctness, Coherence, and Conciseness.", detail: "diy_conciseness_standard reached 1.00." }
+        ],
+        diyFixes: [
+          { tag: "Prompt Tuning", title: "1. Parameter Store System Prompt Tuning", beforeVisual: "diy_conciseness_standard = 0.15 (verbose filler) ❌", afterVisual: "diy_conciseness_standard = 1.00 | Coherence = 1.00 ✅", problemLayman: "Agent wrote verbose 3-paragraph responses failing conciseness benchmarks.", fixLayman: "Tightened prompt in SSM Parameter Store without rebuilding container.", analogy: "Updating the cheat-sheet on the call-center wall.", codeSnippet: "Be strictly concise: respond in 1 to 2 short sentences (under 40 words)." }
+        ],
+        flashcards: [
+          { q: "Which placeholders are required in AgentCore Trace-level custom evaluator prompts?", a: "{context} for conversation history and {assistant_turn} for the agent's output." }
+        ]
+      },
+      {
+        id: "cedar-policies-agentcore-gateway",
+        number: 6,
+        title: "Governing Agent Actions with Cedar Policies",
+        shortTitle: "Cedar Policies on AgentCore Gateway",
+        awsServices: ["Bedrock AgentCore Gateway (MCP)", "Bedrock AgentCore Policy Engine (Cedar)", "AWS Lambda", "Amazon DynamoDB"],
+        bigPictureAnalogy: "Putting a deterministic bouncer on the Cancel Order button: if an order status is 'Shipped', Cedar blocks the button in code before Lambda runs, rather than trusting the LLM to follow prompt instructions.",
+        eli5Summary: "We configured a Cedar Policy Engine on an AgentCore MCP Gateway with baseline permit and conditional forbid policies to deterministically block cancellations of shipped orders.",
+        elevatorPitch30s: "We enforced deterministic tool governance on Bedrock AgentCore Gateway using Cedar. Attached in ENFORCE mode, our policy engine pairs a permit baseline with a conditional forbid rule blocking cancel_order when currentStatus == 'Shipped'.",
+        architectureNodes: [
+          { id: "caller", label: "Agent Client", sub: "tools/call", x: 45, y: 140 },
+          { id: "gw", label: "AgentCore Gateway", sub: "cedar-policy-lab", x: 200, y: 140 },
+          { id: "pe", label: "Cedar Policy Engine", sub: "ENFORCE Mode", x: 200, y: 45 },
+          { id: "ord", label: "get_order", sub: "Lambda", x: 385, y: 55 },
+          { id: "can", label: "cancel_order", sub: "Lambda", x: 385, y: 225 },
+          { id: "ddb", label: "Orders Table", sub: "DynamoDB", x: 530, y: 140 }
+        ],
+        architectureSteps: [
+          { from: "caller", to: "gw", title: "1. MCP Tool Call Arrives", layman: "Client calls cancel_order for ORD-1003 (Shipped) or ORD-1004 (Processing).", detail: "POST /mcp tools/call with orderId and status." },
+          { from: "gw", to: "pe", title: "2. Cedar Evaluates Rules", layman: "Gateway checks Cedar policies before triggering Lambda.", detail: "Evaluates permit_gateway_actions and deny_cancel_shipped_orders." },
+          { from: "pe", to: "caller", title: "3. Shipped Order Blocked", layman: "ORD-1003 is rejected deterministically (-32002).", detail: "Forbid rule overrides permit when currentStatus == 'Shipped'." },
+          { from: "gw", to: "can", title: "4. Processing Order Allowed", layman: "ORD-1004 cancellation succeeds and status updates to Cancelled.", detail: "CancelOrderFunction executes." }
+        ],
+        diyFixes: [
+          { tag: "Cedar Enforcement", title: "1. Deterministic Cedar Tool Interlock", beforeVisual: "cancel_order(ORD-1003, Shipped) ==> Cancelled ❌", afterVisual: "cancel_order(ORD-1003, Shipped) ==> DENIED (-32002) ✅", problemLayman: "Shipped orders could be cancelled if relying only on LLM prompt instructions.", fixLayman: "Authored Cedar forbid policy checking context.input.currentStatus == 'Shipped' in ENFORCE mode.", analogy: "A physical safety interlock that prevents a machine from running when the door is open.", codeSnippet: "forbid (principal, action == AgentCore::Action::\"CancelTarget___cancel_order\", resource) when { context.input.currentStatus == \"Shipped\" };" }
+        ],
+        flashcards: [
+          { q: "Why enforce tool rules with Cedar on AgentCore Gateway instead of prompt engineering?", a: "Prompts are probabilistic and susceptible to jailbreaks, whereas Cedar enforces deterministic, auditable access control outside the LLM." }
+        ]
+      },
+      {
+        id: "agent-observability-cost-attribution",
+        number: 7,
+        title: "Observability and Cost Attribution for Multi-Agent Systems",
+        shortTitle: "Agent Observability & Cost Attribution",
+        awsServices: ["AWS Lambda", "Bedrock Nova Pro", "Bedrock AgentCore Runtime", "Amazon CloudWatch", "AWS X-Ray", "Amazon DynamoDB", "OpenTelemetry (ADOT)"],
+        bigPictureAnalogy: "Running multi-agent AI without observability is like running a busy restaurant where kitchen stations don't write order numbers or itemized receipts. We gave every agent an OpenTelemetry badge (trace ID), tracked token usage in a CostLedger, stopped prompt cache churn to unlock 90% read discounts, and created a rate-based alarm for ungrounded recommendations.",
+        eli5Summary: "We instrumented 3 worker agents and 1 supervisor with OpenTelemetry, tracked token costs with prompt cache splits, eliminated an N+1 DynamoDB bottleneck, stopped prefix churn, and created a CloudWatch silent-failure alarm.",
+        elevatorPitch30s: "We implemented end-to-end distributed tracing and cost attribution across an Amazon Bedrock AgentCore multi-agent retail system. We integrated OpenTelemetry with AWS X-Ray, resolved an N+1 DynamoDB latency bottleneck via batch_get_item, eliminated prompt cache churn to invert token costs to cache-read discounts, and authored a rate-based CloudWatch alarm for silent ungrounded recommendations.",
+        architectureNodes: [
+          { id: "client", label: "Shopper Client", sub: "Traffic Generator", x: 45, y: 140 },
+          { id: "gw", label: "AgentCore Gateway", sub: "retail-reco-gateway", x: 185, y: 140 },
+          { id: "sup", label: "Supervisor Agent", sub: "AgentCore Runtime", x: 335, y: 140 },
+          { id: "ret", label: "Retrieval Agent", sub: "Lambda + DynamoDB", x: 515, y: 48 },
+          { id: "rank", label: "Ranking Agent", sub: "Lambda + Nova Pro", x: 515, y: 140 },
+          { id: "rec", label: "Recommendation Agent", sub: "Lambda + Nova Pro", x: 515, y: 232 }
+        ],
+        architectureSteps: [
+          { from: "client", to: "sup", title: "1. Root Span & Ingestion", layman: "Shopper request starts root OpenTelemetry agent.invoke span in supervisor.", detail: "Captures conversation.id, customer.tier, and dispatch_mode." },
+          { from: "sup", to: "ret", title: "2. Parallel Retrieval", layman: "Retrieval agent fetches product candidates in a single batch read.", detail: "context.retrieval span wrapping dynamodb.batch_get_item." },
+          { from: "sup", to: "rank", title: "3. Candidate Ranking", layman: "Nova Pro ranks candidates using stable prefix to hit discounted cache reads.", detail: "llm.inference span, CostLedger entry, CostUSD metric." },
+          { from: "sup", to: "rec", title: "4. Grounding & Recommendation", layman: "Recommendation agent generates shopper response and records grounding.", detail: "llm.inference span with recommendation.grounded." }
+        ],
+        architectureSteps: [
+          { from: "client", to: "sup", title: "1. Root Span & Ingestion", layman: "Shopper request starts root OpenTelemetry agent.invoke span in supervisor.", detail: "Captures conversation.id, customer.tier, and dispatch_mode." },
+          { from: "sup", to: "ret", title: "2. Parallel Retrieval", layman: "Retrieval agent fetches product candidates in a single batch read.", detail: "context.retrieval span wrapping dynamodb.batch_get_item." },
+          { from: "sup", to: "rank", title: "3. Candidate Ranking", layman: "Nova Pro ranks candidates using stable prefix to hit discounted cache reads.", detail: "llm.inference span, CostLedger entry, CostUSD metric." },
+          { from: "sup", to: "rec", title: "4. Grounding & Recommendation", layman: "Recommendation agent generates shopper response and records grounding.", detail: "llm.inference span with recommendation.grounded." }
+        ],
+        diyFixes: [
+          { tag: "OpenTelemetry Tracing", title: "1. End-to-End Tracing & Cost Attribution", beforeVisual: "Zero X-Ray traces, $0.00 cost, untraceable logs ❌", afterVisual: "Complete X-Ray service graph, CostUSD per tier, 32-hex trace_id logs ✅", problemLayman: "Agents emitted no spans, no cost metrics, and logs could not be linked to traces.", fixLayman: "Added OpenTelemetry tracers across all agents, calculated token costs with cache splits, and injected trace_id into structured logs.", analogy: "Giving every station worker an electronic badge and barcode scanner.", codeSnippet: "with tracer.start_as_current_span('llm.inference') as span:\n    cost = _record_cost(conversation_id, tier, in_tok, out_tok, cache_read, cache_write)\n    span.set_attribute('cost.usd', cost)" },
+          { tag: "DynamoDB Optimization", title: "2. DynamoDB N+1 Latency Fix & Parallel Dispatch", beforeVisual: "Sequential GetItem loop + serial dispatch: p99 = 353.37 ms ❌", afterVisual: "Single batch_get_item + parallel dispatch: p99 = 279.72 ms ✅", problemLayman: "Retrieval performed sequential get_item calls in an N+1 loop, inflating latency.", fixLayman: "Replaced loop with dynamodb.batch_get_item and rolled runtime with DISPATCH_MODE=parallel.", analogy: "Ordering all items in one box instead of sending a courier for each apple.", codeSnippet: "resp = dynamodb.batch_get_item(RequestItems={PRODUCT_CORPUS_TABLE: {'Keys': [{'product_id': pid} for pid in candidate_ids]}})" },
+          { tag: "Prompt Cache Optimization", title: "3. Eliminating Prompt Cache Churn", beforeVisual: "Per-hop unique timestamp -> 100% cache writes at premium cost ❌", afterVisual: "Stable prefix -> cache-read dominant (~90% discount) ✅", problemLayman: "Supervisor prepended timestamps to prefixes, busting Bedrock prompt caches.", fixLayman: "Rolled runtime with PREFIX_CHURN=false so byte-identical prefixes hit cache read discounts.", analogy: "Saving a standard template instead of retyping headers every time.", codeSnippet: "./toolbox/roll_runtime.sh --prefix-churn false --dispatch parallel" },
+          { tag: "CloudWatch Alarm", title: "4. Silent-Failure Rate CloudWatch Alarm", beforeVisual: "Empty product retrieval -> ungrounded recommendation with zero alarms ❌", afterVisual: "supervisor-ungrounded-rate fires ALARM on clearance spikes, stays OK on clean traffic ✅", problemLayman: "Clearance queries returned 0 items, causing silent hallucinations without detection.", fixLayman: "Created metric filters for UngroundedCount and SupervisorTurns, authoring metric math alarm (m1/m2 > 0.05).", analogy: "A smoke detector tuned to the percentage of bad turns rather than raw count.", codeSnippet: "aws cloudwatch put-metric-alarm --alarm-name supervisor-ungrounded-rate --threshold 0.05 --metrics '[{\"Id\":\"e1\",\"Expression\":\"m1 / m2\"}]'" }
+        ],
+        flashcards: [
+          { q: "Why is a rate-based CloudWatch alarm preferred over a count-based alarm for detecting LLM hallucinations?", a: "A raw count alarm creates false alarms when traffic surges and misses incidents when traffic drops; a rate alarm (ungrounded / total turns) measures failure percentage accurately regardless of volume." }
+        ]
+      }
+    ];
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1000 @@
+{
+  "version": 1,
+  "labs": [
+    {
+      "id": "ontology-polyglot-persistence",
+      "number": 1,
+      "title": "Ontology-Grounded Polyglot Persistence for Agentic Applications",
+      "shortTitle": "Polyglot AI Agents & Knowledge Graph",
+      "simulearnUrl": "https://simulearn.skillbuilder.aws/assignment/36e77ad0-9658-411c-92f4-7be18a378bd6?section=diy&step=1&language=en-US",
+      "completedAt": "2026-11-25",
+      "status": "Validated",
+      "awsServices": [
+        "IAM",
+        "Amazon DynamoDB",
+        "Amazon OpenSearch Serverless",
+        "Amazon Aurora PostgreSQL (pgvector)",
+        "Amazon Bedrock (Titan Embeddings + Nova Pro)",
+        "Amazon S3",
+        "Neo4j (on EC2)"
+      ],
+      "bigPictureAnalogy": "Imagine a busy hospital with three specialists: a Receptionist (Memory), a Medical Encyclopedia Librarian (Knowledge Graph), and a File Clerk (Document Search). Before our fix, there was no security badge check (the File Clerk could read private patient chats), the Librarian's index cards didn't connect 'Chest Pain' to 'Heart Rules', the File Clerk crashed when combining keyword + meaning search, and anyone could ask the Librarian for staff salaries instead of medical facts.",
+      "eli5Summary": "Instead of dumping all AI data into one messy database, we gave each specialist AI agent its own purpose-built database, put a strict security receptionist (MCP + IAM) in front of them, connected business concepts in a Knowledge Graph so the AI never guesses financial numbers, and fixed the search combiner so it finds the best documents fast.",
+      "elevatorPitch30s": "We secured and grounded a multi-agent insurance AI assistant on AWS. Each agent now talks through a single governed MCP layer with strict IAM boundaries so agents can't read each other's private chats. We connected insurance policies to audited financial formulas using a Neo4j Knowledge Graph, fixed hybrid keyword+semantic search using Reciprocal Rank Fusion, and blocked unsafe database admin queries.",
+      "architectureNodes": [
+        { "id": "user", "label": "Underwriter", "sub": "Asks question", "x": 45, "y": 140, "role": "Human analyst asking about a policy or risk number." },
+        { "id": "orch", "label": "Orchestrator", "sub": "assistant.py", "x": 185, "y": 140, "role": "Traffic controller: never touches databases directly." },
+        { "id": "mcp", "label": "MCP Gatekeeper", "sub": "mcp_server.py", "x": 335, "y": 140, "role": "Single checkpoint: enforces tool allow-lists, Cypher guard, and IAM isolation." },
+        { "id": "mem", "label": "Agent A: Memory", "sub": "DynamoDB", "x": 515, "y": 48, "role": "Stores & recalls chat turns in strict chronological order (1 -> 2 -> 3)." },
+        { "id": "graph", "label": "Agent B: Graph", "sub": "Neo4j + Bedrock", "x": 515, "y": 140, "role": "Walks Entity -> Policy Class -> Governed Metric so numbers trace to rules." },
+        { "id": "ret", "label": "Agent C: Search", "sub": "OpenSearch + Aurora", "x": 515, "y": 232, "role": "Combines keyword + AI vector search (RRF) and runs read-only SQL for exact metrics." }
+      ],
+      "architectureSteps": [
+        {
+          "from": "user",
+          "to": "orch",
+          "title": "1. Question Enters",
+          "layman": "An insurance underwriter asks: 'What are the exclusions for Nexus Tower, and what solvency metric applies?'",
+          "detail": "assistant.py receives the prompt and refuses to guess any number on its own."
+        },
+        {
+          "from": "orch",
+          "to": "mcp",
+          "title": "2. Passes Through the Governed Gatekeeper",
+          "layman": "Instead of letting the AI poke databases directly, every request goes through one Reception Desk (the MCP server).",
+          "detail": "mcp_server.py exposes only approved tools (append_turn, get_session, resolve_governed_metric, hybrid_rag_traversal, compute_metric, execute_read_cypher)."
+        },
+        {
+          "from": "mcp",
+          "to": "mem",
+          "title": "3. Recall Chat History (In Order!)",
+          "layman": "Agent A fetches previous chat messages from DynamoDB oldest-first (1, 2, 3) so the conversation makes sense. No other agent has permission to peek here.",
+          "detail": "ScanIndexForward=True in memory_client.py + IAM boundary on McpVectorRole (implicitDeny)."
+        },
+        {
+          "from": "mcp",
+          "to": "ret",
+          "title": "4. Hybrid Document Search (RRF)",
+          "layman": "Agent C searches documents two ways at once: exact word matching (BM25) AND meaning matching (AI vectors), then blends both top lists fairly.",
+          "detail": "Reciprocal Rank Fusion (1 / (60 + rank)) in opensearch_client.py produces a single numeric score; Aurora pgvector is benchmarked side-by-side."
+        },
+        {
+          "from": "mcp",
+          "to": "graph",
+          "title": "5. Connect Fact to Rule (Knowledge Graph)",
+          "layman": "Agent B reads the Neo4j map: 'Nexus Tower' -> 'Commercial Property Policy' -> 'Solvency II Ratio' (or 'Atlantic Freight' -> 'Marine Cargo Policy' -> 'Cargo Loss Ratio'). Admin commands like CALL dbms... are blocked at the door.",
+          "detail": "INSTANCE_OF + SUBCLASS_OF + COMPUTED_OVER edges in Neo4j + regex Cypher guard in execute_read_cypher."
+        },
+        {
+          "from": "ret",
+          "to": "user",
+          "title": "6. Audited Answer Returned",
+          "layman": "Agent C runs a locked, read-only SQL formula in Aurora PostgreSQL to get the real audited figure (1.85 or 0.62), and Amazon Nova Pro writes a grounded answer.",
+          "detail": "compute_governed_metric executes allow-listed SQL in a READ ONLY transaction; evidence JSONs are uploaded to S3."
+        }
+      ],
+      "diyFixes": [
+        {
+          "id": "diy-iam",
+          "tag": "IAM Boundary",
+          "title": "1. Stop One Agent From Reading Another Agent's Private Memory",
+          "fileOrResource": "IAM Role: McpVectorRole (removed inline policy McpVectorStoreAccess)",
+          "problemLayman": "Think of a bank where the Document Filing Clerk accidentally had a master key to the Private Customer Chat Room. Even if the clerk wasn't supposed to go in there, AWS IAM allowed it.",
+          "fixLayman": "We took away the extra key (deleted the over-broad McpVectorStoreAccess policy from McpVectorRole). When we tested if the Vector agent could read the Memory table, AWS replied: implicitDeny (blocked!).",
+          "beforeLabel": "Before (Security Leak)",
+          "beforeVisual": "McpVectorRole  --[dynamodb:GetItem]-->  claims-sessions  ==>  ALLOWED ❌",
+          "afterLabel": "After (Least Privilege)",
+          "afterVisual": "McpVectorRole  --[dynamodb:GetItem]-->  claims-sessions  ==>  implicitDeny ✅",
+          "analogy": "Giving each employee a badge that ONLY opens their own department door — never someone else's private office.",
+          "talkingPoints": [
+            "All agents run on the same EC2 server, so network walls aren't enough — IAM roles enforce the wall in software.",
+            "On the live role, the leaky policy was named McpVectorStoreAccess; deleting it immediately closed the cross-agent read.",
+            "We proved it worked using AWS IAM Policy Simulator (returned implicitDeny)."
+          ],
+          "codeSnippet": "aws iam delete-role-policy \\\n  --role-name McpVectorRole \\\n  --policy-name McpVectorStoreAccess\n\naws iam simulate-principal-policy \\\n  --policy-source-arn \"arn:aws:iam::$ACCT:role/McpVectorRole\" \\\n  --action-names dynamodb:GetItem \\\n  --resource-arns \"arn:aws:dynamodb:us-east-1:$ACCT:table/claims-sessions\"",
+          "codeExplained": [
+            { "part": "delete-role-policy --role-name McpVectorRole --policy-name McpVectorStoreAccess", "meaning": "Deletes the extra inline IAM permission that let the Vector search agent read the DynamoDB claims-sessions table." },
+            { "part": "simulate-principal-policy ... dynamodb:GetItem", "meaning": "Dry-run security test asking AWS: 'If McpVectorRole tries to read claims-sessions now, what happens?' — returns implicitDeny." }
+          ]
+        },
+        {
+          "id": "diy-memory",
+          "tag": "Memory & MCP",
+          "title": "2. Wire Memory Tools Into MCP & Fix Backwards Chat History",
+          "fileOrResource": "src/memory_client.py + src/mcp_server.py",
+          "problemLayman": "Two bugs here: (1) The AI's memory tools (save message / read messages) weren't plugged into the MCP Reception Desk yet, and (2) DynamoDB was reading chat messages backwards — like reading a book from the last page to the first (turn 3, then 2, then 1)!",
+          "fixLayman": "We flipped ScanIndexForward from False to True so chats read 1 -> 2 -> 3 in natural chronological order, and registered append_turn and get_session as official @mcp.tool() functions on the MCP server.",
+          "beforeLabel": "Before (Backwards & Unregistered)",
+          "beforeVisual": "MCP Tools: [4 tools — missing memory]  |  Session s-demo order: [3, 2, 1] ❌",
+          "afterLabel": "After (Chronological & Governed)",
+          "afterVisual": "MCP Tools: [6 tools incl. append_turn, get_session]  |  Order: [1, 2, 3] ✅",
+          "analogy": "Putting the receptionist's notebook on the official front desk AND reading the diary from morning to evening instead of evening to morning.",
+          "talkingPoints": [
+            "DynamoDB stores conversation turns sorted by turn_id; ScanIndexForward=True reads oldest-first.",
+            "Registering append_turn and get_session on FastMCP means the orchestrator never talks to DynamoDB directly.",
+            "Verified with emit_evidence mcp-tools -> session_order: [1, 2, 3]."
+          ],
+          "codeSnippet": "# src/memory_client.py (inside get_session)\nresp = self.table.query(\n    KeyConditionExpression=Key(\"session_id\").eq(session_id),\n    ScanIndexForward=True,\n)\n\n# src/mcp_server.py\n@mcp.tool()\ndef append_turn(session_id: str, role: str, text: str) -> str:\n    turn_id = memory.append_turn(session_id, role, text)\n    return json.dumps({\"session_id\": session_id, \"turn_id\": turn_id, \"role\": role, \"text\": text}, indent=2)\n\n@mcp.tool()\ndef get_session(session_id: str) -> str:\n    return json.dumps(memory.get_session(session_id), indent=2)",
+          "codeExplained": [
+            { "part": "ScanIndexForward=True", "meaning": "Tells DynamoDB to sort the partition's turn_id sort key ascending (1, 2, 3) instead of descending (3, 2, 1)." },
+            { "part": "@mcp.tool()", "meaning": "Decorator that publishes the Python function on FastMCP so the orchestrator AI can discover and call it as a governed tool." },
+            { "part": "memory.append_turn(...) / memory.get_session(...)", "meaning": "Delegates the actual DynamoDB read/write to Agent A's SessionMemoryStore and returns a JSON string (which MCP tools expect)." }
+          ]
+        },
+        {
+          "id": "diy-ontology",
+          "tag": "Knowledge Graph",
+          "title": "3. Connect Entities to Rules & Add Marine Cargo Line of Business",
+          "fileOrResource": "src/main.py (re-seeded with --seed-only)",
+          "problemLayman": "The Knowledge Graph knew about 'Nexus Tower' (a building) and knew about 'Solvency II Ratio' (a financial rule), but the connecting arrow (INSTANCE_OF) between them was missing! Also, the company's Marine Cargo business didn't exist in the graph at all.",
+          "fixLayman": "We added the missing link from Nexus Tower to CommercialPropertyPolicy, and built a whole new branch for MarineCargoPolicy -> cargo_loss_ratio -> Atlantic Freight. Then we ran --seed-only so Neo4j, OpenSearch, and Aurora all saved the new data.",
+          "beforeLabel": "Before (Disconnected Graph)",
+          "beforeVisual": "Nexus Tower  -X->  (no class link)   |   Marine Cargo: (does not exist) ❌",
+          "afterLabel": "After (3-Hop Grounded Traversal)",
+          "afterVisual": "ent_nexus_tower -> CommercialPropertyPolicy -> solvency_ii_ratio ✅\nent_atlantic_freight -> MarineCargoPolicy -> cargo_loss_ratio ✅",
+          "analogy": "Drawing the missing lines on a family tree so when someone asks about 'Atlantic Freight', you immediately trace up to 'Marine Cargo' and see which tax/risk formula applies.",
+          "talkingPoints": [
+            "An ontology gives the AI a strict map of 'what kind of thing this is' and 'which audited formula governs it'.",
+            "Editing main.py alone isn't enough — you must run --seed-only to push nodes and INSTANCE_OF edges into Neo4j and vectors into OpenSearch/Aurora.",
+            "Verified with emit_evidence ontology showing both lines resolving to their exact metric."
+          ],
+          "codeSnippet": "# 1. Add MarineCargoPolicy subclass under FinancialAsset\ningest_ontology_class(lab, uri=\"urn:coa:ontology:MarineCargoPolicy\", name=\"MarineCargoPolicy\", ..., parent_uri=\"urn:coa:ontology:FinancialAsset\")\n\n# 2. Bind cargo_loss_ratio metric to MarineCargoPolicy\ningest_governed_metric(lab, name=\"cargo_loss_ratio\", ..., target_class_uris=[\"urn:coa:ontology:MarineCargoPolicy\"], ...)\n\n# 3. Link entities to classes via \"class_uri\"\nextracted_entities=[{\"id\": \"ent_nexus_tower\", ..., \"class_uri\": \"urn:coa:ontology:CommercialPropertyPolicy\"}]\nextracted_entities=[{\"id\": \"ent_atlantic_freight\", ..., \"class_uri\": \"urn:coa:ontology:MarineCargoPolicy\"}]",
+          "codeExplained": [
+            { "part": "parent_uri=\"urn:coa:ontology:FinancialAsset\"", "meaning": "Creates a (MarineCargoPolicy)-[:SUBCLASS_OF]->(FinancialAsset) edge in Neo4j so both policy lines share one parent hierarchy." },
+            { "part": "target_class_uris=[\"urn:coa:ontology:MarineCargoPolicy\"]", "meaning": "Creates a (GovernedMetric {name:'cargo_loss_ratio'})-[:COMPUTED_OVER]->(MarineCargoPolicy) edge and embeds the metric for vector lookup." },
+            { "part": "\"class_uri\": \"urn:coa:ontology:...\"", "meaning": "Inside ingestion.py, whenever ent.class_uri is not None, Cypher runs MERGE (e)-[:INSTANCE_OF]->(c_ont), completing the 3-hop path Entity -> Class -> Metric." }
+          ]
+        },
+        {
+          "id": "diy-rrf",
+          "tag": "Hybrid Search & Benchmark",
+          "title": "4. Fix Hybrid Search Score Fusion (RRF) & Benchmark Vector Stores",
+          "fileOrResource": "src/opensearch_client.py + src/benchmark.py",
+          "problemLayman": "Searching documents uses two methods: exact keyword search (BM25) and AI meaning search (k-NN). The old code threw them together without giving each result a combined 'score', causing a crash (KeyError: 'score') downstream.",
+          "fixLayman": "We implemented Reciprocal Rank Fusion (RRF): instead of mixing incompatible raw scores, we rank results by their position (#1, #2, #3...) in each list, give points (1 / (60 + rank)), add them up, and attach a clean numeric score. Then we benchmarked OpenSearch Serverless vs Aurora pgvector side-by-side.",
+          "beforeLabel": "Before (Broken Fusion)",
+          "beforeVisual": "hybrid_vector_search() -> hits without 'score' -> KeyError: 'score' ❌",
+          "afterLabel": "After (RRF + Like-for-Like Benchmark)",
+          "afterVisual": "BM25 + k-NN -> RRF score (e.g. 0.065045) ✅\nOpenSearch (3 docs, 136.47ms) vs pgvector (2 docs, 5.33ms) ✅",
+          "analogy": "Comparing two judges who grade on different scales (one grades A-F, one grades 1-100): instead of averaging 'B+' and '88', RRF simply combines their Top-10 rankings fairly.",
+          "talkingPoints": [
+            "Hybrid search catches both exact jargon/IDs (BM25) and paraphrased meaning (k-NN vectors).",
+            "RRF formula: sum of 1 / (60 + rank) across both ranked lists — simple, parameter-free, and reliable.",
+            "Running benchmark.py gave leadership real numbers: doc counts, p50 latency, and relevance-at-k for both OpenSearch and Aurora pgvector."
+          ],
+          "codeSnippet": "fetch_k = max(top_k * 2, 10)\nknn_hits = self._knn(query_vector, fetch_k)\nbm25_hits = self._bm25(query_text, fetch_k)\n\nscores, docs = {}, {}\nfor ranked in (knn_hits, bm25_hits):\n    for rank, doc in enumerate(ranked, start=1):\n        cid = doc[\"chunk_id\"]\n        docs[cid] = doc\n        scores[cid] = scores.get(cid, 0.0) + 1.0 / (rrf_k + rank)\n\ntop_ids = sorted(scores, key=scores.__getitem__, reverse=True)[:top_k]\nreturn [{**docs[cid], \"score\": round(scores[cid], 6)} for cid in top_ids]",
+          "codeExplained": [
+            { "part": "self._knn(...) & self._bm25(...)", "meaning": "Runs two independent searches: vector similarity (meaning) and BM25 (exact keywords), fetching extra candidates so overlap works well." },
+            { "part": "scores[cid] = scores.get(cid, 0.0) + 1.0 / (rrf_k + rank)", "meaning": "RRF formula (with rrf_k=60): #1 gets 1/61, #2 gets 1/62, etc. A doc that ranks high in BOTH lists gets points from both!" },
+            { "part": "{**docs[cid], \"score\": round(scores[cid], 6)}", "meaning": "Copies the document fields and attaches the numeric \"score\" key that retriever.py expects (fixing KeyError: 'score')." }
+          ]
+        },
+        {
+          "id": "diy-cypher",
+          "tag": "Query Guard",
+          "title": "5. Block Unsafe Admin & Write Commands on the Graph Read Tool",
+          "fileOrResource": "src/mcp_server.py (execute_read_cypher)",
+          "problemLayman": "Neo4j's 'read-only mode' stops people from deleting data, BUT it still lets callers run system/admin commands like 'CALL dbms.components()' to snoop on internal server details.",
+          "fixLayman": "We added an application-level bouncer right inside execute_read_cypher: it checks the query text before running it. Genuine 'MATCH ... RETURN' questions pass right through; anything with CALL, SHOW, CREATE, DELETE, SET, dbms., or apoc. gets immediately rejected with 'Rejected: ...'.",
+          "beforeLabel": "Before (Unchecked Read Session)",
+          "beforeVisual": "CALL dbms.components() YIELD name RETURN name  ==>  Executed & leaked info ❌",
+          "afterLabel": "After (Application-Level Query Guard)",
+          "afterVisual": "MATCH (c:OntologyClass) RETURN c.name  ==>  Runs normally ✅\nCALL dbms.components() ...  ==>  'Rejected: only read-only MATCH ...' ✅",
+          "analogy": "A library desk rule: 'Read-only' doesn't just mean 'don't rip pages out' — the librarian also checks that you're asking for a book, not asking for the building's security alarm codes.",
+          "talkingPoints": [
+            "Database read-only sessions alone don't block read-side administrative procedures like CALL dbms... or SHOW.",
+            "A lightweight regex guard in the MCP tool validates query intent before it ever touches Neo4j.",
+            "Verified with emit_evidence cypher-guard: allowed_query_ok: true and blocked_query_rejected: true."
+          ],
+          "codeSnippet": "_FORBIDDEN = re.compile(\n    r\"\\b(CALL|CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|ALTER|GRANT|DENY|REVOKE|SHOW|FOREACH)\\b|load\\s+csv|using\\s+periodic|dbms\\.|apoc\\.\",\n    re.IGNORECASE,\n)\n\ncleaned = cypher.strip()\nupper = cleaned.upper()\nif not cleaned or \";\" in cleaned or _FORBIDDEN.search(cleaned) or not (upper.startswith(\"MATCH\") or upper.startswith(\"OPTIONAL MATCH\")) or \"RETURN\" not in upper:\n    return \"Rejected: only read-only MATCH ... RETURN Cypher queries are permitted.\"",
+          "codeExplained": [
+            { "part": "_FORBIDDEN = re.compile(...)", "meaning": "Builds a case-insensitive pattern matching dangerous Cypher clauses: procedure calls (CALL, dbms., apoc.), admin commands (SHOW), and writes (CREATE, MERGE, DELETE, SET, DROP)." },
+            { "part": "\";\" in cleaned", "meaning": "Blocks multi-statement chaining so nobody can sneak a second command after a semicolon." },
+            { "part": "upper.startswith(\"MATCH\") ... and \"RETURN\" in upper", "meaning": "Allow-list check: guarantees the query is genuinely a read pattern (MATCH ... RETURN) before opening the Neo4j read session." }
+          ]
+        }
+      ],
+      "flashcards": [
+        {
+          "q": "Why did we use 4 different databases (DynamoDB, Neo4j, OpenSearch, Aurora) instead of just 1?",
+          "a": "Polyglot persistence! Each store does what it's best at: DynamoDB for fast chat turns, Neo4j for relationship hops (Entity -> Policy -> Metric), OpenSearch for hybrid keyword+vector search, and Aurora PostgreSQL for audited financial SQL calculations."
+        },
+        {
+          "q": "Why is an MCP server + IAM boundary needed if all agents run on the same EC2 box?",
+          "a": "Routing every tool through one MCP server gives a single governance checkpoint (like the Cypher guard), and scoping each agent's IAM role prevents a bug or prompt injection in the Search agent from reading private customer chats in DynamoDB."
+        },
+        {
+          "q": "What is Reciprocal Rank Fusion (RRF) in one sentence?",
+          "a": "A way to merge keyword search and AI vector search results by their rank position (1 / (60 + rank)) rather than raw incompatible scores."
+        },
+        {
+          "q": "Why couldn't Neo4j's read-only mode stop 'CALL dbms.components()'?",
+          "a": "Neo4j read access mode only blocks writes; administrative and system-inspection procedures are technically reads, so you need an application-level query guard in Python to reject them."
+        }
+      ]
+    },
+    {
+      "id": "multi-agent-prior-auth",
+      "number": 2,
+      "title": "Multi-Agent Prior Authorization System (A2A & AgentCore)",
+      "shortTitle": "Multi-Agent Prior Auth (A2A)",
+      "simulearnUrl": "https://simulearn.skillbuilder.aws/assignment/069528ea-2a25-4ac8-bd22-c5f7007a5da1?section=diy&step=1&language=en-US",
+      "completedAt": "2026-11-25",
+      "status": "Validated",
+      "awsServices": [
+        "Amazon Bedrock AgentCore Runtime (A2A)",
+        "Amazon Bedrock (Nova 2 Lite)",
+        "Amazon DynamoDB",
+        "Amazon S3",
+        "AWS IAM"
+      ],
+      "bigPictureAnalogy": "Imagine a hospital insurance approval desk with 4 separate specialists working in sealed glass booths: Intake Nurse (Clinical Extraction), Insurance Rules Clerk (Policy Matching), Medical Reviewer (Medical Necessity), and Final Signer (Decision Synthesis). Instead of shouting across the room or sharing the entire patient folder with everyone, an Orchestrator passes ONLY the exact sticky-note each specialist is allowed to see, saves a bookmark (Checkpoint) in DynamoDB after every desk, and lets the Medical Reviewer call the Insurance Rules Clerk directly via an intercom (A2A peer call) if a required document is missing.",
+      "eli5Summary": "We deployed 4 independent AI agents as A2A (Agent-to-Agent) micro-services on Amazon Bedrock AgentCore, wired a DynamoDB phonebook (Agent Card Registry) and save-game bookmark (CheckpointStore) so state survives restarts, enforced strict data privacy boundaries so no agent sees fields it shouldn't, and enabled direct agent-to-agent peer clarification when documents are missing.",
+      "elevatorPitch30s": "We built and deployed a 4-agent healthcare Prior Authorization pipeline on Amazon Bedrock AgentCore using the A2A JSON-RPC protocol. Each agent runs in its own isolated container with strict context scoping, discovers peers via a DynamoDB-backed Agent Card Registry, persists enum-aware checkpoints in DynamoDB for crash recovery and PEND rollbacks, and supports direct agent-initiated A2A peer clarification with graceful fallback.",
+      "architectureNodes": [
+        { "id": "orch", "label": "Orchestrator", "sub": "orchestrator.py", "x": 50, "y": 140, "role": "Drives the state machine, enforces context isolation, and saves DynamoDB checkpoints." },
+        { "id": "ddb", "label": "Registry & Checkpoints", "sub": "DynamoDB", "x": 195, "y": 48, "role": "Stores Agent Cards by capability and saves enum-aware pipeline checkpoints." },
+        { "id": "ext", "label": "1. Clinical Extract", "sub": "AgentCore A2A", "x": 195, "y": 232, "role": "Compresses raw clinical notes into ICD-10/CPT codes & summary." },
+        { "id": "pol", "label": "2. Policy Match", "sub": "AgentCore A2A", "x": 365, "y": 140, "role": "Looks up plan coverage criteria & required docs; answers A2A clarifications." },
+        { "id": "med", "label": "3. Med Necessity", "sub": "AgentCore + Nova 2", "x": 520, "y": 48, "role": "Checks missing docs, calls Policy Match directly (A2A), or judges via Nova 2 Lite." },
+        { "id": "dec", "label": "4. Decision Synth", "sub": "AgentCore A2A", "x": 520, "y": 232, "role": "Produces final APPROVE / DENY / PEND determination with rationale." }
+      ],
+      "architectureSteps": [
+        {
+          "from": "orch",
+          "to": "ddb",
+          "title": "1. Capability Discovery (Phonebook)",
+          "layman": "Instead of hardcoding server addresses, the Orchestrator asks the DynamoDB phonebook: 'Who can do clinical_extraction?'",
+          "detail": "AgentCardRegistry.discover_by_capability() scans prior-auth-agent-cards and checks min_version."
+        },
+        {
+          "from": "orch",
+          "to": "ext",
+          "title": "2. Clinical Extraction",
+          "layman": "The first specialist reads the full medical chart and writes a short summary with diagnosis (ICD-10) and procedure (CPT) codes.",
+          "detail": "clinical_extraction_runtime receives PARequest over A2A JSON-RPC and returns ClinicalSummary."
+        },
+        {
+          "from": "orch",
+          "to": "pol",
+          "title": "3. Policy Matching (Scoped!)",
+          "layman": "The Orchestrator strips out the patient's name and private clinical notes, sending ONLY procedure codes and plan ID to Policy Matching.",
+          "detail": "policy_matching_runtime matches synthetic rules (e.g. POL-LAB-ROUTINE, POL-MRI-LUMBAR) and returns required_docs_list."
+        },
+        {
+          "from": "orch",
+          "to": "med",
+          "title": "4. Medical Necessity Check",
+          "layman": "The Medical Reviewer checks if all required documents are attached. If all docs are present, Amazon Nova 2 Lite judges medical necessity.",
+          "detail": "medical_necessity_runtime runs _judge_necessity() via Bedrock Converse API (Nova 2 Lite)."
+        },
+        {
+          "from": "med",
+          "to": "pol",
+          "title": "5. A2A Peer Clarification (Agent-to-Agent!)",
+          "layman": "If a document is missing (like an imaging_report), Medical Necessity uses its own intercom to ask Policy Matching directly — without sending patient names or notes!",
+          "detail": "peer_client.request_clarification() calls Policy Matching via boto3 invoke_agent_runtime (A2A) and records PEER_CLARIFICATION in AuditTrail."
+        },
+        {
+          "from": "orch",
+          "to": "dec",
+          "title": "6. Final Decision & Checkpoint",
+          "layman": "Decision Synthesis issues APPROVE, DENY, or PEND, and the Orchestrator saves the final bookmark in DynamoDB.",
+          "detail": "decision_synthesis_runtime maps NecessityResult -> Decision; CheckpointStore persists COMPLETE or PEND."
+        }
+      ],
+      "diyFixes": [
+        {
+          "id": "diy2-registry",
+          "tag": "DynamoDB Registry",
+          "title": "1. Persist Agent Cards Across Processes in DynamoDB",
+          "fileOrResource": "registry.py (AgentCardRegistry -> prior-auth-agent-cards-7d2d2090)",
+          "problemLayman": "Originally, the agent phonebook only lived in Python's memory (self._agents). As soon as the script restarted or another process started up, it forgot every agent!",
+          "fixLayman": "We wired register(), discover_by_capability(), is_available(), and get_card() to read and write Agent Cards in DynamoDB, prioritizing live in-process invokers when available.",
+          "beforeLabel": "Before (In-Memory Only)",
+          "beforeVisual": "Process 1 registers card -> Process 2 calls discover() ==> AgentNotFoundError ❌",
+          "afterLabel": "After (DynamoDB-Backed)",
+          "afterVisual": "Process 1 writes DynamoDB -> Process 2 reads DynamoDB ==> Resolved Agent ✅",
+          "analogy": "Moving contacts from a sticky note on your monitor into a shared company directory so every coworker can look them up.",
+          "talkingPoints": [
+            "Agents register capabilities and versions once; callers discover by capability, never hardcoded names.",
+            "Fresh subprocess verification (test_diy.py Part 1) confirms cross-process discovery works.",
+            "In-process invoke_fn references are preferred first when multiple cards share a capability."
+          ],
+          "codeSnippet": "table.put_item(Item={\n    \"agent_name\": card.agent_name,\n    \"capabilities\": card.capabilities,\n    \"input_schema\": card.input_schema,\n    \"output_schema\": card.output_schema,\n    \"version\": card.version,\n})",
+          "codeExplained": [
+            { "part": "table.put_item(...)", "meaning": "Persists the AgentCard metadata in DynamoDB keyed by agent_name." },
+            { "part": "discover_by_capability()", "meaning": "Scans DynamoDB cards, checks capability membership and _version_at_least(), and returns a RegisteredAgent." }
+          ]
+        },
+        {
+          "id": "diy2-checkpoint",
+          "tag": "Checkpointing",
+          "title": "2. Enum-Aware Checkpoint Persistence & Rollback",
+          "fileOrResource": "orchestrator.py (CheckpointStore -> prior-auth-checkpoints-7d2d2090)",
+          "problemLayman": "Like a video game without a save button — if a step paused (PEND) waiting for missing documents, a new process couldn't reload where the request left off or preserve Python Enum types.",
+          "fixLayman": "We implemented CheckpointStore.save() and load() in DynamoDB, converting Enums (PAState, NecessityResult, Decision) to strings on save and reconstructing real Enum objects on load.",
+          "beforeLabel": "Before (Lost on Restart)",
+          "beforeVisual": "save(checkpoint) -> in-memory dict -> new process load() ==> None ❌",
+          "afterLabel": "After (Enum-Aware DynamoDB Save)",
+          "afterVisual": "save() -> DynamoDB JSON -> load() ==> PAState.MED_NECESSITY & NecessityResult.MET ✅",
+          "analogy": "Saving your exact game level, inventory, and status effects to the cloud so you can resume on any device.",
+          "talkingPoints": [
+            "JSON doesn't natively know Python Enums, so load() explicitly reconstructs PAState, NecessityResult, and Decision.",
+            "Supports PEND -> EXTRACTION rollback when new documentation arrives later."
+          ],
+          "codeSnippet": "necessity = NecessityDetermination(\n    request_id=n[\"request_id\"],\n    result=NecessityResult(n[\"result\"]),\n    evidence_citations=n[\"evidence_citations\"],\n    missing_evidence=n.get(\"missing_evidence\", []),\n    peer_clarification=n.get(\"peer_clarification\"),\n)",
+          "codeExplained": [
+            { "part": "NecessityResult(n[\"result\"])", "meaning": "Converts the saved string back into the NecessityResult Enum so downstream comparisons work." },
+            { "part": "peer_clarification=n.get(\"peer_clarification\")", "meaning": "Preserves the A2A peer clarification metadata across checkpoint reloads." }
+          ]
+        },
+        {
+          "id": "diy2-agents",
+          "tag": "AgentCore A2A",
+          "title": "3. Implement & Deploy All 4 A2A AgentCore Runtimes",
+          "fileOrResource": "clinical_extraction_runtime, policy_matching_runtime, medical_necessity_runtime, decision_synthesis_runtime",
+          "problemLayman": "The 4 specialist booths weren't built or deployed to the cloud yet — Clinical Extraction and Decision Synthesis still had NotImplementedError placeholders.",
+          "fixLayman": "We implemented Clinical Extraction and Decision Synthesis, packaged all 4 Python 3.12 A2A servers into S3 ZIPs (vendoring boto3 into medical_necessity_runtime), deployed them to Bedrock AgentCore, and recorded their ARNs in runtime_config.py.",
+          "beforeLabel": "Before (Local Stubs)",
+          "beforeVisual": "agentRuntimes: [] | raise NotImplementedError ❌",
+          "afterLabel": "After (4 Live A2A Runtimes)",
+          "afterVisual": "4 AgentCore A2A runtimes READY + test_agents.py & main.py --real PASS ✅",
+          "analogy": "Building all 4 specialist booths in the cloud and giving them standard A2A phone lines so the Orchestrator can call them.",
+          "talkingPoints": [
+            "Every AgentCore runtime uses serverProtocol=A2A (JSON-RPC 2.0 on port 9000).",
+            "decision_synthesis handles lowercase NecessityResult values ('met', 'not_met', 'insufficient_evidence') cleanly.",
+            "medical_necessity_runtime vendors boto3 inside its ZIP so it can invoke Bedrock and its peer runtime."
+          ],
+          "codeSnippet": "aws bedrock-agentcore-control create-agent-runtime \\\n  --agent-runtime-name medical_necessity_runtime \\\n  --protocol-configuration '{\"serverProtocol\": \"A2A\"}' \\\n  --network-configuration '{\"networkMode\": \"PUBLIC\"}'",
+          "codeExplained": [
+            { "part": "--protocol-configuration '{\"serverProtocol\": \"A2A\"}'", "meaning": "Configures AgentCore to speak the Agent-to-Agent JSON-RPC 2.0 protocol instead of plain HTTP." }
+          ]
+        },
+        {
+          "id": "diy2-peer",
+          "tag": "A2A Peer Call",
+          "title": "4. Scoped Agent-to-Agent Peer Clarification + Graceful Fallback",
+          "fileOrResource": "peer_client.py + medical_necessity_runtime/server.py + policy_matching_runtime/server.py + orchestrator.py",
+          "problemLayman": "When Medical Necessity spotted missing documents, it immediately gave up (PEND) without asking Policy Matching for clarification — and if we weren't careful, it could accidentally leak private patient notes.",
+          "fixLayman": "We added peer_client.request_clarification() so Medical Necessity calls Policy Matching over A2A with ONLY doc lists and request_id (zero clinical notes or demographics), handles clarification_request in Policy Matching, records PEER_CLARIFICATION in AuditTrail, and falls back silently if the peer is unreachable.",
+          "beforeLabel": "Before (No Peer Call)",
+          "beforeVisual": "Missing doc -> immediate PEND (peer_clarification=None) ❌",
+          "afterLabel": "After (Scoped A2A Peer Call)",
+          "afterVisual": "Missing doc -> A2A call to Policy Matching -> peer_clarification.requested=True ✅",
+          "analogy": "The Medical Reviewer picks up the intercom and asks the Rules Clerk 'Confirm which documents are still missing for case PA-VERIFY?' without ever mentioning the patient's name or diagnosis.",
+          "talkingPoints": [
+            "Strict context isolation: clinical_notes and patient demographics are NEVER sent in the peer call.",
+            "If POLICY_MATCHING_ARN is blank or unreachable, PeerUnavailableError is caught and the agent falls back gracefully to generic PEND.",
+            "Verified by test_diy.py (3/3 checks passed) and SimuLearn Validation ('Validation complete! You did it')."
+          ],
+          "codeSnippet": "resp = client.invoke_agent_runtime(\n    agentRuntimeArn=POLICY_MATCHING_ARN,\n    runtimeSessionId=str(uuid.uuid4()),\n    payload=json.dumps(rpc_body).encode(\"utf-8\"),\n)",
+          "codeExplained": [
+            { "part": "runtimeSessionId=str(uuid.uuid4())", "meaning": "Generates a 36-character UUID satisfying AgentCore's 33–256 character session ID requirement." },
+            { "part": "rpc_body (method: message/send)", "meaning": "Wraps only required_docs_list, missing_documents, request_id, and clarification_request=True in A2A JSON-RPC format." }
+          ]
+        }
+      ],
+      "flashcards": [
+        {
+          "q": "Why doesn't the Orchestrator send the full PARequest to Policy Matching or Medical Necessity?",
+          "a": "Context isolation (least privilege)! Policy Matching never sees clinical_notes or patient demographics, and Medical Necessity never sees plan_id or subscriber_id — preventing accidental data leakage."
+        },
+        {
+          "q": "Why did we have to reconstruct PAState, NecessityResult, and Decision in CheckpointStore.load()?",
+          "a": "JSON serialization turns Python Enums into plain strings. Reconstructing the Enum classes on load ensures cross-process code gets real Enum instances (e.g. checkpoint.state == PAState.MED_NECESSITY)."
+        },
+        {
+          "q": "Why did we vendor boto3 into medical_necessity_runtime but not policy_matching_runtime?",
+          "a": "policy_matching_runtime uses only Python's standard library, whereas medical_necessity_runtime needs boto3 inside its AgentCore container to call Bedrock (Nova 2 Lite) and invoke Policy Matching via A2A."
+        },
+        {
+          "q": "What happens if Policy Matching is unavailable when Medical Necessity tries a peer clarification?",
+          "a": "peer_client raises PeerUnavailableError, which medical_necessity_runtime catches and falls back gracefully to generic PEND with peer_clarification={'requested': False, ...}."
+        }
+      ]
+    },
+    {
+      "id": "finetune-llm-sagemaker",
+      "number": 3,
+      "title": "Fine-Tuning an LLM on Amazon SageMaker",
+      "shortTitle": "LoRA Fine-Tuning on SageMaker",
+      "simulearnUrl": "https://simulearn.skillbuilder.aws/assignment/a30480e1-c4e2-4b8e-b577-c9c5e8dc746b?section=diy&step=1&language=en-US",
+      "completedAt": "2026-11-25",
+      "status": "Validated",
+      "awsServices": [
+        "Amazon SageMaker (Notebook + Model + Endpoint)",
+        "AWS Lambda",
+        "Amazon API Gateway",
+        "Amazon CloudFront",
+        "Amazon S3"
+      ],
+      "bigPictureAnalogy": "Think of a general-purpose college graduate (Dolly-v2-3B) who knows English well, but has never read your company's internal Amazon Bedrock FAQ handbook. Instead of sending them back to school for 4 years (full retraining), we give them a thin, focused cheat-sheet booklet (LoRA adapter) trained on the Bedrock FAQs, put them at a dedicated helpdesk (SageMaker Endpoint), and wire the company website's reception phone (Lambda + API Gateway) to their new desk.",
+      "eli5Summary": "We took a 3-billion-parameter base LLM (dolly-v2-3b), fine-tuned it cheaply using LoRA (Low-Rank Adaptation) on Amazon Bedrock FAQs inside a SageMaker Notebook, packaged the trained adapter to S3, deployed it to a GPU SageMaker endpoint (djl-deepspeed), and updated the Lambda backend so the CloudFront web app answers Bedrock questions accurately.",
+      "elevatorPitch30s": "We fine-tuned dolly-v2-3b on custom Amazon Bedrock FAQ data using PEFT/LoRA on an ml.g4dn.2xlarge SageMaker Notebook instance, packaged the resulting adapter artifact to S3, and deployed it as a live djl-deepspeed SageMaker endpoint. Finally, we updated the Lambda function's ENDPOINT_NAME environment variable to connect the CloudFront + API Gateway web app to the fine-tuned endpoint.",
+      "architectureNodes": [
+        { "id": "data", "label": "Bedrock FAQs", "sub": "amazon_bedrock_faqs.csv", "x": 45, "y": 140, "role": "Custom Q&A dataset used to specialize the model." },
+        { "id": "nb", "label": "SageMaker Notebook", "sub": "ml.g4dn.2xlarge", "x": 185, "y": 48, "role": "Downloads dolly-v2-3b from S3 and runs 10 epochs of LoRA fine-tuning." },
+        { "id": "s3", "label": "S3 Artifact", "sub": "diy_lora_model.tar.gz", "x": 185, "y": 232, "role": "Stores the packaged LoRA adapter & serving config in artifact-5524ab40." },
+        { "id": "ep", "label": "SageMaker Endpoint", "sub": "djl-deepspeed 0.22.1", "x": 355, "y": 140, "role": "Serves the fine-tuned LLM on GPU (diy-endpoint-...)." },
+        { "id": "lam", "label": "AWS Lambda", "sub": "ENDPOINT_NAME", "x": 500, "y": 48, "role": "Invokes the SageMaker endpoint from API Gateway requests." },
+        { "id": "app", "label": "Sample Web App", "sub": "CloudFront + API GW", "x": 500, "y": 232, "role": "User-facing Q&A page testing the newly fine-tuned model." }
+      ],
+      "architectureSteps": [
+        {
+          "from": "data",
+          "to": "nb",
+          "title": "1. Load Domain Dataset & Base Model",
+          "layman": "The notebook loads the Amazon Bedrock FAQ CSV and pulls the base dolly-v2-3b model from S3.",
+          "detail": "diy-lab-notebook.ipynb uses conda_pytorch kernel on ml.g4dn.2xlarge."
+        },
+        {
+          "from": "nb",
+          "to": "s3",
+          "title": "2. LoRA Fine-Tuning & Packaging",
+          "layman": "Instead of rewriting all 3 billion weights, LoRA trains small adapter matrices for 10 epochs and zips them into diy_lora_model.tar.gz.",
+          "detail": "PEFT LoRA adapter saved to diy-dolly-3b-lora and uploaded to s3://artifact-5524ab40/diy_lora_model.tar.gz."
+        },
+        {
+          "from": "s3",
+          "to": "ep",
+          "title": "3. Deploy SageMaker Model & Endpoint",
+          "layman": "SageMaker creates a Model from the S3 package and spins up a GPU-backed endpoint ready to answer questions.",
+          "detail": "diy-model-2026-11-25-21-58-11 & diy-endpoint-2026-11-25-21-58-11 (djl-deepspeed 0.22.1, ml.g4dn.2xlarge)."
+        },
+        {
+          "from": "ep",
+          "to": "lam",
+          "title": "4. Point Lambda to the New Endpoint",
+          "layman": "We swap the phone number (ENDPOINT_NAME) in Lambda from <REPLACE_ME> to our new SageMaker endpoint.",
+          "detail": "Updated endpoint_test_function_5524ab40 environment variable ENDPOINT_NAME."
+        },
+        {
+          "from": "lam",
+          "to": "app",
+          "title": "5. Verify Live via CloudFront App",
+          "layman": "Asking the sample web app about Amazon Bedrock data residency returns the exact fine-tuned FAQ answer!",
+          "detail": "CloudFront -> API Gateway (/prod/generate) -> Lambda -> SageMaker Endpoint."
+        }
+      ],
+      "diyFixes": [
+        {
+          "id": "diy3-finetune",
+          "tag": "LoRA Training",
+          "title": "1. Fine-Tune dolly-v2-3b on Amazon Bedrock FAQs",
+          "fileOrResource": "diy-lab-notebook.ipynb (conda_pytorch on ml.g4dn.2xlarge)",
+          "problemLayman": "The base model didn't know Amazon Bedrock-specific facts, and the practice notebook was trained on SageMaker FAQs instead.",
+          "fixLayman": "We ran diy-lab-notebook.ipynb end-to-end with the conda_pytorch kernel to LoRA-fine-tune dolly-v2-3b on amazon_bedrock_faqs.csv for 10 epochs and package diy_lora_model.tar.gz to S3.",
+          "beforeLabel": "Before (Untrained on Bedrock FAQs)",
+          "beforeVisual": "Empty ~/SageMaker + no trained Bedrock FAQ adapter ❌",
+          "afterLabel": "After (LoRA Fine-Tuned & Packaged)",
+          "afterVisual": "s3://artifact-5524ab40/diy_lora_model.tar.gz created ✅",
+          "analogy": "Adding a lightweight specialist study guide on top of a general model instead of retraining the whole brain.",
+          "talkingPoints": [
+            "LoRA (PEFT) freezes base model weights and trains small rank-decomposition matrices, fitting on a single ml.g4dn.2xlarge GPU.",
+            "Shutting down unused notebooks frees GPU/RAM before starting training."
+          ],
+          "codeSnippet": "jupyter nbconvert --to notebook --execute diy-lab-notebook.ipynb \\\n  --output diy-lab-notebook-out.ipynb \\\n  --ExecutePreprocessor.kernel_name=conda_pytorch",
+          "codeExplained": [
+            { "part": "--ExecutePreprocessor.kernel_name=conda_pytorch", "meaning": "Ensures the notebook runs inside the PyTorch + CUDA conda environment with PEFT/bitsandbytes installed." }
+          ]
+        },
+        {
+          "id": "diy3-endpoint",
+          "tag": "SageMaker Deploy",
+          "title": "2. Deploy Model & Endpoint + Wire Lambda",
+          "fileOrResource": "SageMaker diy-model-... / diy-endpoint-... + Lambda endpoint_test_function_5524ab40",
+          "problemLayman": "Even after training, the web app's Lambda function still had ENDPOINT_NAME=<REPLACE_ME>, so it had nowhere to send user questions.",
+          "fixLayman": "We deployed diy-model-2026-11-25-21-58-11 to diy-endpoint-2026-11-25-21-58-11, updated Lambda's ENDPOINT_NAME environment variable, and verified the CloudFront app returned the exact Bedrock FAQ answer.",
+          "beforeLabel": "Before (Disconnected Backend)",
+          "beforeVisual": "Lambda ENDPOINT_NAME = <REPLACE_ME> ❌",
+          "afterLabel": "After (Live End-to-End Q&A)",
+          "afterVisual": "Lambda ENDPOINT_NAME = diy-endpoint-2026-11-25-21-58-11 ==> Validated ✅",
+          "analogy": "Plugging the new helpdesk's extension number into the main reception switchboard.",
+          "talkingPoints": [
+            "djl-deepspeed 0.22.1 container serves the base model + LoRA adapter from S3.",
+            "Updating an environment variable decouples the Lambda code from endpoint name changes."
+          ],
+          "codeSnippet": "ENDPOINT_NAME = \"diy-endpoint-2026-11-25-21-58-11\"\n# Lambda: endpoint_test_function_5524ab40 -> Configuration -> Environment variables",
+          "codeExplained": [
+            { "part": "ENDPOINT_NAME", "meaning": "Tells endpoint_test_function_5524ab40 which live SageMaker endpoint to invoke via boto3 sagemaker-runtime." }
+          ]
+        }
+      ],
+      "flashcards": [
+        {
+          "q": "Why use LoRA instead of full fine-tuning for dolly-v2-3b?",
+          "a": "LoRA freezes the 3B base weights and trains only tiny low-rank adapter layers, drastically cutting GPU memory and training time so it fits on a single ml.g4dn.2xlarge."
+        },
+        {
+          "q": "Why did we update an environment variable in Lambda instead of editing Python code?",
+          "a": "Storing ENDPOINT_NAME in Lambda configuration lets you swap to a newly trained SageMaker endpoint without modifying or redeploying the Lambda function code."
+        }
+      ]
+    },
+    {
+      "id": "obo-token-exchange-multi-agent",
+      "number": 4,
+      "title": "Securing Multi-Agent Workflows with On-Behalf-Of Token Exchange",
+      "shortTitle": "OBO Token Exchange (Keycloak + AgentCore)",
+      "simulearnUrl": "https://simulearn.skillbuilder.aws/assignment/3a8473dc-0bec-4741-9a35-7432c8ee172c?section=diy&step=1&language=en-US",
+      "completedAt": "2026-11-26",
+      "status": "Validated",
+      "awsServices": [
+        "Amazon Bedrock AgentCore Runtime (Inbound JWT Authorizer)",
+        "Amazon DynamoDB (Audit Trail)",
+        "AWS Secrets Manager",
+        "Amazon API Gateway",
+        "AWS IAM",
+        "Keycloak (OIDC / RFC 8693 OBO)"
+      ],
+      "bigPictureAnalogy": "Imagine a bank customer (jordan-lee) asking a Financial Advisor (advisor_agent) to move money. Instead of the Advisor taking a master admin key and pretending to be omnipotent, or handing the customer's raw password around, every desk swaps the token at Keycloak (RFC 8693 On-Behalf-Of exchange) for a freshly stamped badge good ONLY for the next desk (audience=fsi-retail-payments-agent, scope=accounts.write, subject_type=human). Each door's bouncer (AgentCore Inbound JWT Authorizer) checks that exact stamp before letting the call in.",
+      "eli5Summary": "We deployed 3 financial AI agents (advisor, accounts, payments) on Bedrock AgentCore with strict Inbound JWT Authorizers, allowlisted the Authorization header so each agent can read the caller's token and exchange it via Keycloak OBO (keeping sub=jordan-lee while narrowing audience and scopes), wired advisor_agent to payments_agent, and verified a full money transfer trace in DynamoDB.",
+      "elevatorPitch30s": "We secured a 3-agent retail banking delegation chain using OAuth 2.0 On-Behalf-Of (OBO) token exchange with Keycloak and Amazon Bedrock AgentCore Inbound JWT Authorizers. Each hop narrows audience and scopes (accounts.write) while preserving human subject identity (sub=jordan-lee, subject_type=human), and every delegation hop is recorded in DynamoDB for end-to-end auditability.",
+      "architectureNodes": [
+        { "id": "user", "label": "Human (jordan-lee)", "sub": "subject_type=human", "x": 45, "y": 140, "role": "Authenticated bank customer initiating a transfer." },
+        { "id": "kc", "label": "Keycloak IdP", "sub": "RFC 8693 OBO", "x": 200, "y": 48, "role": "Exchanges caller JWTs for narrow-audience, narrow-scope downstream tokens." },
+        { "id": "adv", "label": "advisor_agent", "sub": "AgentCore + JWT", "x": 200, "y": 232, "role": "Front-door agent; exchanges token and delegates to accounts or payments." },
+        { "id": "pay", "label": "payments_agent", "sub": "aud: fsi-retail-payments", "x": 370, "y": 140, "role": "Least-privilege JWT authorizer: allows only advisor + accounts.write + human." },
+        { "id": "api", "label": "Accounts API", "sub": "API Gateway", "x": 515, "y": 60, "role": "Executes the transfer when presented with an accounts.write token." },
+        { "id": "ddb", "label": "Audit Trail", "sub": "DynamoDB", "x": 515, "y": 220, "role": "Records every OBO hop, sub=jordan-lee, scope, and trace_id." }
+      ],
+      "architectureSteps": [
+        {
+          "from": "user",
+          "to": "adv",
+          "title": "1. Customer Token Enters Advisor",
+          "layman": "jordan-lee signs in and sends a transfer request to advisor_agent with a JWT stamped for fsi-retail-advisor-agent.",
+          "detail": "Inbound JWT authorizer validates signature, audience, and client; allowlisted Authorization header passes JWT to main.py."
+        },
+        {
+          "from": "adv",
+          "to": "kc",
+          "title": "2. OBO Token Exchange (Advisor -> Payments)",
+          "layman": "Advisor asks Keycloak: 'Swap jordan-lee's badge for a narrow badge that ONLY opens payments_agent with accounts.write.'",
+          "detail": "RFC 8693 token exchange with CLIENT_SECRET_ARN keeps sub=jordan-lee & subject_type=human while setting aud=fsi-retail-payments-agent."
+        },
+        {
+          "from": "adv",
+          "to": "pay",
+          "title": "3. Least-Privilege Gate at payments_agent",
+          "layman": "payments_agent's bouncer checks 4 things: right audience, from advisor_agent only, accounts.write scope, and human subject_type.",
+          "detail": "AgentCore Inbound JWT Authorizer rejects any other caller, wrong audience, or non-human token."
+        },
+        {
+          "from": "pay",
+          "to": "api",
+          "title": "4. Second OBO Hop & Transfer Execution",
+          "layman": "payments_agent swaps the token once more for fsi-retail-accounts-api and executes the transfer (HTTP 200).",
+          "detail": "advisor -> payments (200) -> accounts-api (200)."
+        },
+        {
+          "from": "pay",
+          "to": "ddb",
+          "title": "5. Auditable Trace Recorded",
+          "layman": "Every hop is logged under trace_id 2ef5b5b372db49d3b12b546c1c882972 proving jordan-lee authorized the transfer.",
+          "detail": "fsi-obo-89b41580-audit stores sub=jordan-lee and scope=accounts.write."
+        }
+      ],
+      "diyFixes": [
+        {
+          "id": "diy4-payments",
+          "tag": "JWT Authorizer",
+          "title": "1. Deploy payments_agent With Least-Privilege Inbound JWT Authorizer",
+          "fileOrResource": "AgentCore Runtime: payments_agent (role: fsi-obo-89b41580-payments-runtime)",
+          "problemLayman": "payments_agent didn't exist yet, and if deployed without strict JWT rules, any rogue agent or non-human service account could try to trigger money transfers.",
+          "fixLayman": "We deployed payments_agent with an Inbound JWT Authorizer locked to audience fsi-retail-payments-agent, allowed client fsi-retail-advisor-agent, scope accounts.write, and custom claim subject_type=human, then allowlisted the inbound Authorization header.",
+          "beforeLabel": "Before (Missing / Unsecured)",
+          "beforeVisual": "No payments_agent runtime + inbound Authorization header stripped ❌",
+          "afterLabel": "After (Least-Privilege OBO Gate)",
+          "afterVisual": "payments_agent READY + JWT locked to advisor + human + accounts.write ✅",
+          "analogy": "A vault door that checks not just 'do you have a bank badge?' but 'is this badge specifically for the Vault, issued to the Advisor, for a real human customer, with write permission?'",
+          "talkingPoints": [
+            "Runtime name must match 'payments_agent' for SimuLearn validation.",
+            "./enable_inbound_auth_header.sh payments is required so AgentCore forwards the Authorization header into main.py for OBO exchange."
+          ],
+          "codeSnippet": "./enable_inbound_auth_header.sh payments\n# Inbound JWT Authorizer:\n# allowedAudience: [\"fsi-retail-payments-agent\"]\n# allowedClients:  [\"fsi-retail-advisor-agent\"]\n# allowedScopes:   [\"accounts.write\"]\n# customClaims:    subject_type = human",
+          "codeExplained": [
+            { "part": "enable_inbound_auth_header.sh payments", "meaning": "Updates the AgentCore runtime request header configuration to allowlist the Authorization header so the container can read the caller's JWT." },
+            { "part": "customClaims: subject_type = human", "meaning": "Blocks machine-only client_credentials tokens from invoking payment transfers without a human user in the chain." }
+          ]
+        },
+        {
+          "id": "diy4-wire",
+          "tag": "OBO Wiring",
+          "title": "2. Wire advisor_agent -> payments_agent & Verify Transfer Trace",
+          "fileOrResource": "AgentCore Runtime: advisor_agent + ./explore_delegation.sh transfer",
+          "problemLayman": "advisor_agent didn't know payments_agent's runtime ARN or client ID, and updating a runtime resets its header allowlist unless re-applied.",
+          "fixLayman": "We updated advisor_agent with PAYMENTS_AGENT_RUNTIME_ARN and PAYMENTS_AGENT_CLIENT_ID, re-ran ./enable_inbound_auth_header.sh advisor, and ran ./explore_delegation.sh transfer to produce a verified 32-character trace ID.",
+          "beforeLabel": "Before (Unwired Advisor)",
+          "beforeVisual": "advisor_agent has no PAYMENTS_AGENT_RUNTIME_ARN ❌",
+          "afterLabel": "After (End-to-End OBO Chain)",
+          "afterVisual": "advisor -> payments (200) -> accounts-api (200) | trace_id validated ✅",
+          "analogy": "Giving the Advisor the Vault Clerk's direct extension and reminding reception to keep passing customer badges through after the update.",
+          "talkingPoints": [
+            "Any update-agent-runtime call must be followed by ./enable_inbound_auth_header.sh advisor.",
+            "Transfer trace 2ef5b5b372db49d3b12b546c1c882972 proved sub=jordan-lee and accounts.write across all hops."
+          ],
+          "codeSnippet": "./enable_inbound_auth_header.sh advisor\n./explore_delegation.sh transfer\n# -> trace_id: 2ef5b5b372db49d3b12b546c1c882972 (SUCCESS)",
+          "codeExplained": [
+            { "part": "./enable_inbound_auth_header.sh advisor", "meaning": "Re-applies the Authorization header allowlist on advisor_agent after its environment variables were updated." },
+            { "part": "./explore_delegation.sh transfer", "meaning": "Runs a live end-to-end transfer as jordan-lee and prints the 32-char audit trace ID." }
+          ]
+        }
+      ],
+      "flashcards": [
+        {
+          "q": "Why use OBO (On-Behalf-Of) token exchange instead of passing the user's original JWT to every agent?",
+          "a": "Each hop narrows the token's audience and scopes (least privilege) so a downstream service can't reuse a token meant for another agent, while still preserving the human user's identity (sub=jordan-lee) for auditing."
+        },
+        {
+          "q": "Why must you run ./enable_inbound_auth_header.sh after creating or updating an AgentCore runtime?",
+          "a": "By default, AgentCore strips inbound Authorization headers before forwarding requests to the container; allowlisting it lets the agent read the caller's JWT to perform OBO exchange."
+        }
+      ]
+    },
+    {
+      "id": "agentcore-evaluations-conciseness",
+      "number": 5,
+      "title": "Measuring Agent Accuracy with AgentCore Evaluations",
+      "shortTitle": "AgentCore Evaluations & Prompt Tuning",
+      "simulearnUrl": "https://simulearn.skillbuilder.aws/assignment/5da38e56-d869-4536-b4c1-906708abc355?section=diy&step=1&language=en-US",
+      "completedAt": "2026-11-26",
+      "status": "Validated",
+      "awsServices": [
+        "Amazon Bedrock AgentCore Evaluations",
+        "Amazon Bedrock AgentCore Runtime",
+        "Amazon Bedrock (Nova 2 Lite Judge)",
+        "AWS Systems Manager Parameter Store",
+        "AWS Lambda",
+        "Amazon CloudWatch"
+      ],
+      "bigPictureAnalogy": "Imagine training a telecom call-center agent who talks way too much — writing 3-paragraph essays with headings and greetings for a simple yes/no question. Instead of guessing whether they improved, we hire an automated Quality Assurance (QA) Judge (AgentCore Custom Evaluator using Nova 2 Lite) with a clear rubric ({context} + {assistant_turn}), update the agent's instruction card in Parameter Store, and run 10 test calls in a batch to prove their conciseness score jumped from 0.15 to 1.00!",
+      "eli5Summary": "We created a custom LLM-as-a-Judge evaluator (diy_conciseness) in Amazon Bedrock AgentCore Evaluations, updated the customer support agent's system prompt in SSM Parameter Store to enforce 1–2 short sentences with no filler, ran a 10-session batch evaluation via Lambda (diy_eval_2) scoring Correctness, Coherence, and Conciseness, and raised the standard conciseness score from 0.15 to 1.00.",
+      "elevatorPitch30s": "We built a closed-loop LLM evaluation pipeline using Amazon Bedrock AgentCore Evaluations. We authored a Trace-level custom conciseness evaluator (Nova 2 Lite judge with {context} and {assistant_turn} placeholders), tightened the agent's SSM Parameter Store system prompt, and executed a 10-session batch evaluation via Lambda—raising diy_conciseness_standard from 0.15 to 1.00 while maintaining 1.00 coherence.",
+      "architectureNodes": [
+        { "id": "ssm", "label": "SSM Parameter Store", "sub": "/customer_support_agent/system-prompt", "x": 50, "y": 55, "role": "Holds the live system prompt controlling agent length and tone." },
+        { "id": "lam", "label": "Evaluation Runner", "sub": "Lambda run-evaluation", "x": 50, "y": 225, "role": "Fires 10 test sessions, waits for CloudWatch spans, and starts batch eval." },
+        { "id": "agent", "label": "Support Agent", "sub": "AgentCore Runtime", "x": 235, "y": 140, "role": "Reads SSM system prompt and answers 10 telecom customer queries." },
+        { "id": "cw", "label": "CloudWatch Traces", "sub": "OTel Spans", "x": 390, "y": 140, "role": "Captures {context} and {assistant_turn} for every session trace." },
+        { "id": "eval", "label": "AgentCore Evaluations", "sub": "diy_eval_2 (Nova 2)", "x": 530, "y": 140, "role": "Scores Correctness, Coherence, diy_conciseness (0.90), and standard (1.00)." }
+      ],
+      "architectureSteps": [
+        {
+          "from": "ssm",
+          "to": "agent",
+          "title": "1. Tune System Prompt in Parameter Store",
+          "layman": "We updated the agent's instruction card: 'Respond in 1 to 2 short sentences (under 40 words). Omit greetings, filler, apologies, and follow-ups.'",
+          "detail": "/customer_support_agent/system-prompt updated to Version 4 without redeploying the container."
+        },
+        {
+          "from": "lam",
+          "to": "agent",
+          "title": "2. Run 10 Test Sessions",
+          "layman": "The Lambda test runner sends 10 real telecom questions to the support agent.",
+          "detail": "run-evaluation-7ad0a570 invokes customer_support_agent-ZTY8kbF5o4 with ground-truth questions."
+        },
+        {
+          "from": "agent",
+          "to": "cw",
+          "title": "3. Capture Conversation Traces",
+          "layman": "Every question and reply is automatically recorded as a trace in CloudWatch.",
+          "detail": "OpenTelemetry trace spans store the full conversation {context} and {assistant_turn}."
+        },
+        {
+          "from": "cw",
+          "to": "eval",
+          "title": "4. Batch Evaluate With Built-in + Custom Judges",
+          "layman": "AgentCore runs 4 QA judges at once: Correctness, Coherence, our new diy_conciseness judge, and the hidden diy_conciseness_standard benchmark.",
+          "detail": "diy_eval_2 completed 10/10 sessions: diy_conciseness_standard=1.00, Coherence=1.00, diy_conciseness=0.90."
+        }
+      ],
+      "diyFixes": [
+        {
+          "id": "diy5-evaluator",
+          "tag": "Custom Evaluator",
+          "title": "1. Create Trace-Level Custom Conciseness Evaluator",
+          "fileOrResource": "AgentCore Evaluator: diy_conciseness-hkWdOx6Ubz (Active)",
+          "problemLayman": "Built-in evaluators check Correctness and Coherence, but we had no automated judge to measure whether replies were short and to the point.",
+          "fixLayman": "We created a Trace-level custom prompt evaluator using Nova 2 Lite with a 0/1 numerical scale and {context} + {assistant_turn} placeholders.",
+          "beforeLabel": "Before (No Conciseness Judge)",
+          "beforeVisual": "Evaluators: [Builtin.Correctness, Builtin.Helpfulness] only ❌",
+          "afterLabel": "After (Custom Judge Active)",
+          "afterVisual": "diy_conciseness-hkWdOx6Ubz (ACTIVE, Trace, {context} + {assistant_turn}) ✅",
+          "analogy": "Writing a clear 1-page QA scorecard ('0 = verbose, 1 = concise') so an AI judge grades every reply consistently.",
+          "talkingPoints": [
+            "Trace-level custom evaluators require {context} and {assistant_turn} placeholders in the prompt.",
+            "Using a 0/1 numerical scale makes batch averages easy to interpret (0.90 = 90% concise)."
+          ],
+          "codeSnippet": "{\n  \"name\": \"diy_eval\",\n  \"evaluators\": [\n    \"Builtin.Correctness\",\n    \"Builtin.Coherence\",\n    \"diy_conciseness-hkWdOx6Ubz\"\n  ]\n}",
+          "codeExplained": [
+            { "part": "\"name\": \"diy_eval\"", "meaning": "Lambda test event key that names the batch evaluation run (auto-numbered diy_eval_1, diy_eval_2)." },
+            { "part": "\"diy_conciseness-hkWdOx6Ubz\"", "meaning": "Our Active custom evaluator ID included alongside Builtin.Correctness and Builtin.Coherence." }
+          ]
+        },
+        {
+          "id": "diy5-prompt",
+          "tag": "Prompt Tuning",
+          "title": "2. Tighten SSM System Prompt & Re-Run Batch Evaluation",
+          "fileOrResource": "SSM /customer_support_agent/system-prompt (v4) -> diy_eval_2",
+          "problemLayman": "On the first run (diy_eval_1), the agent still wrote long answers with filler, scoring only 0.15 on diy_conciseness_standard (well below the 0.80 goal).",
+          "fixLayman": "We tightened the SSM system prompt to require 1–2 short sentences under 40 words with zero greetings or filler, then re-ran Lambda to produce diy_eval_2 — jumping the score to 1.00!",
+          "beforeLabel": "Before (diy_eval_1)",
+          "beforeVisual": "diy_conciseness_standard = 0.15 | diy_conciseness = 0.00 ❌",
+          "afterLabel": "After (diy_eval_2)",
+          "afterVisual": "diy_conciseness_standard = 1.00 | Coherence = 1.00 | diy_conciseness = 0.90 ✅",
+          "analogy": "Updating the script on the call-center wall and re-testing 10 calls to prove average call length dropped.",
+          "talkingPoints": [
+            "Storing the system prompt in SSM Parameter Store lets us iterate on agent behavior without rebuilding or redeploying the AgentCore container.",
+            "diy_eval_2 achieved 1.00 on diy_conciseness_standard (target >= 0.80) and passed SimuLearn Validation."
+          ],
+          "codeSnippet": "You are a customer service assistant for AnyCompany Telecom. Always give a specific, accurate, direct answer using your tools. Be strictly concise: respond in 1 to 2 short sentences (under 40 words). Omit greetings, filler, apologies, and follow-ups.",
+          "codeExplained": [
+            { "part": "1 to 2 short sentences (under 40 words)", "meaning": "Gives the LLM a concrete length budget so it stops immediately after answering." },
+            { "part": "Omit greetings, filler, apologies, and follow-ups", "meaning": "Removes conversational fluff that penalized the conciseness evaluator." }
+          ]
+        }
+      ],
+      "flashcards": [
+        {
+          "q": "Which two placeholders are required in a Trace-level AgentCore custom evaluator prompt?",
+          "a": "{context} for the conversation history and {assistant_turn} for the agent's response being graded."
+        },
+        {
+          "q": "Why store the agent's system prompt in SSM Parameter Store instead of hardcoding it?",
+          "a": "You can tune the agent's instructions and immediately re-run evaluations without rebuilding or redeploying the AgentCore runtime container."
+        }
+      ]
+    },
+    {
+      "id": "cedar-policies-agentcore-gateway",
+      "number": 6,
+      "title": "Governing Agent Actions with Cedar Policies",
+      "shortTitle": "Cedar Policies on AgentCore Gateway",
+      "simulearnUrl": "https://simulearn.skillbuilder.aws/assignment/62e5e04d-b649-4204-be48-b87f58991c6b?section=diy&step=1&language=en-US",
+      "completedAt": "2026-11-26",
+      "status": "Validated",
+      "awsServices": [
+        "Amazon Bedrock AgentCore Gateway (MCP)",
+        "Amazon Bedrock AgentCore Policy Engine (Cedar)",
+        "AWS Lambda",
+        "Amazon DynamoDB"
+      ],
+      "bigPictureAnalogy": "Imagine an e-commerce AI assistant that has access to a Cancel Order button. Normally, if a prompt asks it to cancel an order that already shipped on a truck, you'd have to trust the LLM prompt ('please don't cancel shipped orders') — which can fail or be prompt-injected. Instead, we put a deterministic Cedar Policy Engine bouncer on the AgentCore Gateway: it checks the actual tool input (currentStatus == 'Shipped') in code before the Lambda ever runs, blocking Shipped cancellations while still allowing Processing cancellations.",
+      "eli5Summary": "We created a Cedar Policy Engine (order_policy_engine) attached to our AgentCore MCP Gateway in ENFORCE mode, added a permit policy (because Cedar denies everything by default), and wrote a forbid Cedar policy (deny_cancel_shipped_orders) that blocks CancelTarget___cancel_order whenever currentStatus is 'Shipped' while allowing 'Processing' orders.",
+      "elevatorPitch30s": "We enforced deterministic, outside-the-LLM tool governance on an Amazon Bedrock AgentCore MCP Gateway using Cedar policies. Attached in ENFORCE mode, our policy engine pairs a baseline permit policy with a conditional forbid rule (deny_cancel_shipped_orders) on CancelTarget___cancel_order when context.input.currentStatus == 'Shipped' — verified live against ORD-1003 (denied) and ORD-1004 (cancelled).",
+      "architectureNodes": [
+        { "id": "caller", "label": "Agent / MCP Client", "sub": "tools/call", "x": 45, "y": 140, "role": "Sends MCP JSON-RPC calls to get_order or cancel_order." },
+        { "id": "gw", "label": "AgentCore Gateway", "sub": "cedar-policy-lab", "x": 200, "y": 140, "role": "Intercepts every MCP tool call before routing to Lambda." },
+        { "id": "pe", "label": "Cedar Policy Engine", "sub": "ENFORCE Mode", "x": 200, "y": 45, "role": "Evaluates permit + forbid rules on principal, action, resource, and context.input." },
+        { "id": "ord", "label": "Orders / Refund", "sub": "get_order Lambda", "x": 385, "y": 55, "role": "Permitted by permit_gateway_actions; reads DynamoDB order status." },
+        { "id": "can", "label": "Cancel Order", "sub": "cancel_order Lambda", "x": 385, "y": 225, "role": "Allowed for ORD-1004 (Processing); blocked for ORD-1003 (Shipped)." },
+        { "id": "ddb", "label": "Orders Table", "sub": "DynamoDB", "x": 530, "y": 140, "role": "Stores order records and updated statuses." }
+      ],
+      "architectureSteps": [
+        {
+          "from": "caller",
+          "to": "gw",
+          "title": "1. MCP Tool Call Arrives",
+          "layman": "The client calls CancelTarget___cancel_order on the AgentCore Gateway for ORD-1003 (Shipped) or ORD-1004 (Processing).",
+          "detail": "POST /mcp JSON-RPC tools/call with orderId and currentStatus."
+        },
+        {
+          "from": "gw",
+          "to": "pe",
+          "title": "2. Cedar Evaluates Permit + Forbid",
+          "layman": "Before touching any Lambda, the Gateway asks the Cedar Policy Engine: 'Is this allowed?'",
+          "detail": "permit_gateway_actions allows gateway actions; deny_cancel_shipped_orders forbids when context.input.currentStatus == 'Shipped'."
+        },
+        {
+          "from": "pe",
+          "to": "caller",
+          "title": "3. Shipped Order Blocked Deterministically",
+          "layman": "For ORD-1003 (Shipped), Cedar's forbid rule wins and rejects the call with error -32002 before the Lambda even wakes up!",
+          "detail": "Tool Execution Denied due to deny_cancel_shipped_orders-3e8beki5qt."
+        },
+        {
+          "from": "gw",
+          "to": "can",
+          "title": "4. Processing Order Allowed",
+          "layman": "For ORD-1004 (Processing), the forbid condition is false, so permit_gateway_actions lets the cancellation succeed.",
+          "detail": "CancelOrderFunction updates ORD-1004 in DynamoDB to status='Cancelled'."
+        }
+      ],
+      "diyFixes": [
+        {
+          "id": "diy6-permit",
+          "tag": "Cedar Default-Deny",
+          "title": "1. Add Baseline Permit Policy (Avoid Default-Deny Lockout)",
+          "fileOrResource": "Cedar Policy: permit_gateway_actions (on order_policy_engine)",
+          "problemLayman": "Cedar is default-deny: if you only write a 'forbid' rule with zero 'permit' rules, the Policy Engine blocks EVERY tool call — even get_order and Processing cancellations!",
+          "fixLayman": "We added permit_gateway_actions on the Gateway resource so normal tool calls (and non-Shipped cancellations) remain allowed.",
+          "beforeLabel": "Before (No Permit Policy)",
+          "beforeVisual": "Only forbid rule -> ALL tools denied by default-deny ❌",
+          "afterLabel": "After (Permit + Conditional Forbid)",
+          "afterVisual": "permit_gateway_actions allows tools unless forbid matches ✅",
+          "analogy": "Writing 'Employees may enter the building' before writing 'Except nobody may enter the server room after midnight.'",
+          "talkingPoints": [
+            "In Cedar, a request is allowed only if at least one permit matches AND no forbid matches.",
+            "forbid always overrides permit in Cedar."
+          ],
+          "codeSnippet": "permit (\n    principal,\n    action,\n    resource == AgentCore::Gateway::\"arn:aws:bedrock-agentcore:us-east-1:768978017060:gateway/cedar-policy-lab-dcfe5690-4ptncyjjal\"\n);",
+          "codeExplained": [
+            { "part": "permit (principal, action, resource == ...)", "meaning": "Baseline allow rule for all actions on this specific AgentCore Gateway." }
+          ]
+        },
+        {
+          "id": "diy6-forbid",
+          "tag": "Cedar Enforcement",
+          "title": "2. Block Shipped Cancellations & Enable ENFORCE Mode",
+          "fileOrResource": "Cedar Policy: deny_cancel_shipped_orders (ENFORCE mode)",
+          "problemLayman": "Without an active forbid rule, an agent could cancel an order that already shipped (ORD-1003).",
+          "fixLayman": "We authored deny_cancel_shipped_orders checking context.input.currentStatus == 'Shipped', switched the Policy Engine to ENFORCE mode, and verified ORD-1003 was denied while ORD-1004 succeeded.",
+          "beforeLabel": "Before (Unrestricted Cancel)",
+          "beforeVisual": "cancel_order(ORD-1003, Shipped) ==> Cancelled ❌",
+          "afterLabel": "After (Cedar ENFORCE)",
+          "afterVisual": "ORD-1003 (Shipped) ==> DENIED (-32002) | ORD-1004 (Processing) ==> Cancelled ✅",
+          "analogy": "A deterministic safety interlock on the cancel button that refuses to fire whenever the package status says 'Shipped'.",
+          "talkingPoints": [
+            "Log-only mode lets you test policy decisions safely before turning on ENFORCE mode.",
+            "Validation confirmed ENFORCE mode, policy existence, ORD-1003 denied, and ORD-1004 allowed."
+          ],
+          "codeSnippet": "forbid (\n    principal,\n    action == AgentCore::Action::\"CancelTarget___cancel_order\",\n    resource == AgentCore::Gateway::\"arn:aws:bedrock-agentcore:us-east-1:768978017060:gateway/cedar-policy-lab-dcfe5690-4ptncyjjal\"\n)\nwhen {\n    context.input.currentStatus == \"Shipped\"\n};",
+          "codeExplained": [
+            { "part": "action == AgentCore::Action::\"CancelTarget___cancel_order\"", "meaning": "Targets only the cancel_order MCP tool on the Gateway." },
+            { "part": "when { context.input.currentStatus == \"Shipped\" }", "meaning": "Inspects the MCP tool call's input payload and triggers the forbid only when currentStatus is Shipped." }
+          ]
+        }
+      ],
+      "flashcards": [
+        {
+          "q": "Why do you need a permit policy in Cedar if you already wrote a forbid policy for Shipped orders?",
+          "a": "Cedar is default-deny: a tool call is only allowed if at least one permit policy matches AND zero forbid policies match."
+        },
+        {
+          "q": "Why enforce tool rules with Cedar on AgentCore Gateway instead of only in the LLM system prompt?",
+          "a": "LLM prompts are probabilistic and can be bypassed or hallucinated around, whereas Cedar policies on the Gateway enforce deterministic, auditable access control before the tool Lambda executes."
+        }
+      ]
+    },
+    {
+      "id": "agent-observability-cost-attribution",
+      "number": 7,
+      "title": "Observability and Cost Attribution for Multi-Agent Systems",
+      "shortTitle": "Agent Observability & Cost Attribution",
+      "simulearnUrl": "https://simulearn.skillbuilder.aws/assignment/db669008-2737-41b2-b171-e7d45e4cc7c0?section=diy&step=1&language=en-US",
+      "completedAt": "2026-11-26",
+      "status": "Validated",
+      "awsServices": [
+        "AWS Lambda",
+        "Amazon Bedrock (Nova Pro)",
+        "Amazon Bedrock AgentCore Runtime",
+        "Amazon CloudWatch (Metrics, Logs, Alarms)",
+        "AWS X-Ray",
+        "Amazon DynamoDB",
+        "OpenTelemetry (ADOT Distro)"
+      ],
+      "bigPictureAnalogy": "Running a multi-agent system without observability is like running a busy restaurant where the kitchen, pantry, and waiters don't wear name tags, don't write down order numbers, and throw away all itemized receipts. If a dish is delayed or an expensive ingredient is wasted, you have no idea which station caused it. We gave every agent an OpenTelemetry badge (trace ID), logged every step and token cost into a ledger, stopped the supervisor from rewriting the menu on every order, and set up an alarm to alert us whenever an ungrounded recommendation occurs.",
+      "eli5Summary": "We connected 3 worker AI agents (Retrieval, Ranking, Recommendation) and 1 Supervisor agent to AWS X-Ray and CloudWatch using OpenTelemetry. We tracked token usage and cost splits, fixed a slow database loop using batch fetching, stopped prompt prefix churn so Bedrock prompt caching actually worked, and built an automated CloudWatch alarm that alerts whenever the system produces ungrounded recommendations.",
+      "elevatorPitch30s": "We implemented end-to-end distributed tracing and cost attribution across an Amazon Bedrock AgentCore multi-agent retail system. Using OpenTelemetry and AWS X-Ray, we correlated root agent invocations with downstream worker spans and structured logs. We eliminated an N+1 DynamoDB latency bottleneck via batch_get_item, stopped prompt cache churn to invert token costs to cache-read discounts, and created a rate-based CloudWatch metric math alarm detecting silent ungrounded recommendations.",
+      "architectureNodes": [
+        { "id": "client", "label": "Client / Traffic Generator", "sub": "Synthetic Shopper", "x": 45, "y": 140, "role": "Drives shopper sessions across standard and premium customer tiers." },
+        { "id": "gw", "label": "AgentCore Gateway", "sub": "retail-reco-gateway", "x": 185, "y": 140, "role": "Routes requests with OAuth2 workload identity." },
+        { "id": "sup", "label": "Supervisor Agent", "sub": "AgentCore Runtime", "x": 335, "y": 140, "role": "Fosters root agent.invoke span, coordinates parallel worker tool calls, and writes trace_id logs." },
+        { "id": "ret", "label": "Retrieval Agent", "sub": "Lambda + DynamoDB", "x": 515, "y": 48, "role": "Queries ProductCorpus; instrumented with context.retrieval span and batch_get_item." },
+        { "id": "rank", "label": "Ranking Agent", "sub": "Lambda + Bedrock Nova Pro", "x": 515, "y": 140, "role": "Scores candidates with Converse API; instrumented with llm.inference and prompt cache attribution." },
+        { "id": "rec", "label": "Recommendation Agent", "sub": "Lambda + Bedrock Nova Pro", "x": 515, "y": 232, "role": "Composes shopper-facing response; flags recommendation.grounded and records token costs." }
+      ],
+      "architectureSteps": [
+        {
+          "from": "client",
+          "to": "sup",
+          "title": "1. Request Ingestion & Root Span",
+          "layman": "The shopper query enters the supervisor runtime container, which starts a root OpenTelemetry agent.invoke span.",
+          "detail": "Captures conversation.id, customer.tier, and dispatch_mode on the root span."
+        },
+        {
+          "from": "sup",
+          "to": "ret",
+          "title": "2. Parallel Retrieval",
+          "layman": "The supervisor calls the retrieval agent to look up candidate products in DynamoDB.",
+          "detail": "RetrievalAgent emits context.retrieval span and performs single batch_get_item call."
+        },
+        {
+          "from": "sup",
+          "to": "rank",
+          "title": "3. Candidate Ranking with Prompt Cache",
+          "layman": "Bedrock Nova Pro ranks the items using a stable prefix so prompt caching hits discounted cache read rates.",
+          "detail": "RankingAgent emits llm.inference span, writes item to CostLedger, and publishes CostUSD metric."
+        },
+        {
+          "from": "sup",
+          "to": "rec",
+          "title": "4. Final Recommendation & Grounding Validation",
+          "layman": "RecommendationAgent generates the friendly shopper copy and records whether the response was grounded in real products.",
+          "detail": "Emits llm.inference span with recommendation.grounded; CloudWatch metric filter counts ungrounded turns."
+        }
+      ],
+      "diyFixes": [
+        {
+          "id": "diy7-instrumentation",
+          "tag": "OpenTelemetry & Tracing",
+          "title": "1. End-to-End Distributed Tracing & Cost Ledger",
+          "fileOrResource": "starter/ranking/handler.py, starter/retrieval/handler.py, starter/recommendation/handler.py, starter/supervisor/app.py",
+          "problemLayman": "All agents were completely uninstrumented: no spans in X-Ray, zero cost visibility on the dashboard, and turn logs couldn't be correlated to traces.",
+          "fixLayman": "We added OpenTelemetry tracers across all agents (agent.invoke, tool.execute, llm.inference, context.retrieval), calculated token costs with prompt cache splits, wrote rows to CostLedger, and attached 32-hex trace_id to all logs.",
+          "beforeLabel": "Before (Invisible System)",
+          "beforeVisual": "Zero X-Ray waterfall, $0.00 reported cost, untraceable logs ❌",
+          "afterLabel": "After (Full Observability)",
+          "afterVisual": "Complete X-Ray service graph, CostUSD metrics per tier, 32-hex trace_id joinable logs ✅",
+          "analogy": "Giving every worker in an assembly line an electronic tracker and barcode scanner.",
+          "talkingPoints": [
+            "Active span context provides trace_id for CloudWatch Logs Insights correlation.",
+            "Token costs split into input, output, cache-read, and cache-write for precise financial attribution."
+          ]
+        },
+        {
+          "id": "diy7-latency-fix",
+          "tag": "DynamoDB Optimization",
+          "title": "2. DynamoDB N+1 Latency Fix & Parallel Dispatch",
+          "fileOrResource": "starter/retrieval/handler.py & roll_runtime.sh --dispatch parallel",
+          "problemLayman": "Retrieval executed sequential get_item calls in an N+1 loop, and the supervisor called retrieval and ranking serially, inflating p99 latency to 353 ms.",
+          "fixLayman": "Replaced the loop with a single dynamodb.batch_get_item call and rolled the supervisor runtime with DISPATCH_MODE=parallel.",
+          "beforeLabel": "Before (Sequential N+1)",
+          "beforeVisual": "Sequential GetItem loop + serial dispatch: p99 = 353.37 ms ❌",
+          "afterLabel": "After (Batch & Parallel)",
+          "afterVisual": "Single batch_get_item + parallel dispatch: p99 = 279.72 ms ✅",
+          "analogy": "Ordering all grocery items in a single delivery box instead of sending a courier back and forth for every single apple.",
+          "talkingPoints": [
+            "DynamoDB BatchGetItem drastically flattens the X-Ray subsegment staircase.",
+            "Independent RAG steps can execute concurrently using ThreadPoolExecutor."
+          ]
+        },
+        {
+          "id": "diy7-cache-churn-fix",
+          "tag": "Prompt Caching Cost",
+          "title": "3. Eliminating Prompt Cache Churn",
+          "fileOrResource": "roll_runtime.sh --prefix-churn false",
+          "problemLayman": "The supervisor prepended timestamps to the instruction prefix on every hop, causing Nova Pro prompt cache misses and forcing expensive cache-write premiums.",
+          "fixLayman": "Rolled runtime with PREFIX_CHURN=false so identical instruction prefixes hit discounted cache-read rates (~10% of normal input rate).",
+          "beforeLabel": "Before (Prefix Churn Active)",
+          "beforeVisual": "Per-hop unique tokens -> 100% cache writes at premium cost ❌",
+          "afterLabel": "After (Stable Prefix)",
+          "afterVisual": "Stable prefix -> cache-read dominant discount pricing ✅",
+          "analogy": "Saving a standard template on your copier instead of re-typing the entire header by hand every time.",
+          "talkingPoints": [
+            "Bedrock prompt caching requires byte-identical prefix ahead of the cachePoint.",
+            "Cache reads cost 90% less than standard input tokens on Nova Pro."
+          ]
+        },
+        {
+          "id": "diy7-silent-failure-alarm",
+          "tag": "CloudWatch Metric Math",
+          "title": "4. Silent-Failure Rate CloudWatch Alarm",
+          "fileOrResource": "supervisor-ungrounded-rate (CloudWatch Alarm)",
+          "problemLayman": "When retrieval returned 0 products (e.g. clearance items), the recommendation agent hallucinated a recommendation without grounding, silently failing.",
+          "fixLayman": "Created CloudWatch metric filters for UngroundedCount and SupervisorTurns, then authored a metric-math alarm (m1 / m2 > 0.05) that triggers on regressions and stays OK on benign traffic.",
+          "beforeLabel": "Before (Silent Failure)",
+          "beforeVisual": "Empty product retrieval -> ungrounded recommendation with zero alarms ❌",
+          "afterLabel": "After (Rate-Based Alarm)",
+          "afterVisual": "supervisor-ungrounded-rate fires ALARM on clearance spikes, stays OK on clean traffic ✅",
+          "analogy": "A smoke detector tuned to the proportion of bad turns, ensuring early detection before customers notice hallucinations.",
+          "talkingPoints": [
+            "Metric math allows ratio calculation (UngroundedCount / SupervisorTurns) directly in CloudWatch.",
+            "Rate alarms avoid false positives that occur with simple raw count thresholds under varying traffic volume."
+          ]
+        }
+      ],
+      "flashcards": [
+        {
+          "q": "Why is a rate-based CloudWatch alarm preferred over a count-based alarm for detecting LLM hallucinations?",
+          "a": "A raw count alarm triggers false positives when overall traffic surges and misses incidents when traffic drops; a rate-based alarm (ungrounded / total turns) accurately reflects failure percentage regardless of volume."
+        },
+        {
+          "q": "How does prompt caching affect Bedrock token pricing and why does prefix churn break it?",
+          "a": "Prompt caching provides up to 90% discount on cache reads. If the supervisor mutates the prefix before the cachePoint (prefix churn), the prefix bytes differ, forcing expensive full-price cache writes instead of reads."
+        }
+      ]
+    }
+  ]
+}
