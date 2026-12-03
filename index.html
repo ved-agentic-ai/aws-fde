@@ -167,6 +167,7 @@
       <button data-tab="flow" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all" style="background-color: var(--primary); color: var(--primary-fg);">1. Architecture Flow &amp; Simulation</button>
       <button data-tab="fixes" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-all" style="background-color: var(--card-bg); color: var(--text-muted); border-color: var(--border);">2. Core Scenarios &amp; Fixes (Broken vs Fixed)</button>
       <button data-tab="explain" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-all" style="background-color: var(--card-bg); color: var(--text-muted); border-color: var(--border);">3. Interview Pitch &amp; Flashcards</button>
+      <button data-tab="runbook" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-all" style="background-color: var(--card-bg); color: var(--text-muted); border-color: var(--border);">4. Step-by-Step Guide (A → F)</button>
     </div>
 
     <!-- Panel 1: Architecture Flow -->
@@ -196,6 +197,9 @@
 
     <!-- Panel 3: Explain to Others -->
     <section id="panel-explain" class="hidden space-y-3"></section>
+
+    <!-- Panel 4: Step-by-Step A-to-F Runbook -->
+    <section id="panel-runbook" class="hidden space-y-4"></section>
   </div>
 
   <script>
@@ -603,7 +607,121 @@
           { q: "Why could we not create the Bedrock Knowledge Base via the primary 'Create Managed KB' button?", a: "Managed KBs manage their own vector pipeline and do not allow attaching an existing pre-populated OpenSearch Serverless collection and custom vector index (bedrock-knowledge-base-index with field bedrock-kb-vector). The dropdown -> Unstructured Vector Store KB option is required." },
           { q: "Why did AgentCore Memory initially show no stored records even after sending a preference chat message?", a: "Updating orchestrator_runtime_5727abb0 with MEMORY_ID asynchronously updates its DEFAULT endpoint, and the Chat Lambda caches /status for 60 seconds. Sending a message while the UI Memory badge was still OFF meant the older runtime version processed the turn without Memory." },
           { q: "Which services use PrivateLink Interface Endpoints vs S3 Gateway Endpoint vs NAT Gateway in Challenge F?", a: "AgentCore Gateway, AgentCore data plane, Bedrock Runtime, and CloudWatch Logs use Interface Endpoints (with Private DNS + sg-018fe68ff7b6545ca); Amazon S3 uses a pre-existing Gateway Endpoint; services without VPC endpoints (like Amazon Cognito) route out via the NAT Gateway." }
-        ]
+        ],
+        runbook: {
+          overviewTitle: "Recommended Execution Order: A -> B -> C -> D -> E -> F",
+          overviewSummary: "Follow this exact order so authentication precedes tool routing, the KB specialist runtime exists before VPC lockdown, and PrivateLink/VPC changes happen last without blocking earlier troubleshooting.",
+          goldenRules: [
+            "Open the AWS Console in a standard Chrome/Edge browser tab (embedded webviews may block federated Open AWS Console popups).",
+            "Always confirm Region = us-east-1 (N. Virginia).",
+            "Never leave trailing spaces when using Skill Builder copy buttons — type environment variable keys cleanly.",
+            "On every Update runtime edit on orchestrator_runtime_5727abb0, keep ALL prior environment variables intact and wait for the DEFAULT endpoint to return to Active.",
+            "Do NOT edit or deploy Python code in supply-chain-chat-5727abb0 Lambda (lambda:UpdateFunctionCode is denied by IAM); only update Configuration -> Environment variables."
+          ],
+          solutionResources: [
+            { k: "Application URL (CloudFront)", v: "https://d2j96a2qetmo0f.cloudfront.net" },
+            { k: "Chat Handler Lambda", v: "supply-chain-chat-5727abb0" },
+            { k: "Orchestrator Runtime ARN", v: "arn:aws:bedrock-agentcore:us-east-1:054582012707:runtime/orchestrator_runtime_5727abb0-LhxrEdGd03" },
+            { k: "Cognito User Pool ID", v: "us-east-1_eXEk9GkFF" },
+            { k: "Cognito Domain URL", v: "https://supply-chain-5727abb0.auth.us-east-1.amazoncognito.com" },
+            { k: "Cognito Discovery URL", v: "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_eXEk9GkFF/.well-known/openid-configuration" },
+            { k: "Agent Schema Bucket", v: "agent-schema-bucket-5727abb0" },
+            { k: "Knowledge Base S3 Bucket", v: "supply-chain-knowledge-5727abb0" },
+            { k: "OpenSearch Collection ARN", v: "arn:aws:aoss:us-east-1:054582012707:collection/eyvg3kwhjmaur3pumml9" },
+            { k: "KB Specialist Code S3 URI", v: "s3://agent-schema-bucket-5727abb0/agent_code/kb_specialist_agent.zip" },
+            { k: "KB Specialist Role & Model", v: "KBSpecialistRuntimeRole-5727abb0 | amazon.nova-lite-v1:0" },
+            { k: "VPC / Private Subnets / SG", v: "vpc-0fc6847231de4ae4c | subnet-08b322d9de2b6c832, subnet-0f2f60747ff5f86fe | sg-018fe68ff7b6545ca" }
+          ],
+          challenges: [
+            {
+              letter: "A",
+              title: "Configure Content Safety by Using Amazon Bedrock Guardrails",
+              consolePath: "Amazon Bedrock -> Safeguards -> Guardrails -> Create guardrail  |  AgentCore -> Agents -> orchestrator_runtime_5727abb0",
+              whyOrder: "Independent first step; attaches GUARDRAIL_ID to orchestrator without depending on Cognito, Gateway, KB, Memory, or VPC.",
+              steps: [
+                { action: "Step 1 — Guardrail details", detail: "Name = supply-chain-guardrail. Replace pre-filled default 'Sorry, the model cannot answer this question.' with custom blocked-content messaging for BOTH prompts (inputs) and responses (outputs). Click Next." },
+                { action: "Step 2 — Content filters & Tier", detail: "Enable harmful categories and set HATE, INSULTS, MISCONDUCT, and VIOLENCE to HIGH threshold (Action = Block) for both Prompts and Responses. Under Content filters tier, select 'Classic' (avoids cross-Region inference opt-in/IAM errors in us-east-1). Click Next." },
+                { action: "Step 3 — Denied topics", detail: "Leave empty and click Next." },
+                { action: "Step 4 — Word filters", detail: "Check 'Filter profanity' (Input & Output = Block). Under custom words and phrases, add 'Project Meridian' (exact casing, Input & Output = Block). Click Next." },
+                { action: "Step 5 — Sensitive information filters", detail: "Under PII types: add USERNAME -> Input: Mask, Output: Mask; add PASSWORD -> Input: Block, Output: Block (do NOT leave PASSWORD as Mask). Under Regex patterns: add name 'discount-code', pattern DISC-[A-Z]{3}-\\d{4}, Input: Mask, Output: Mask. Click Next." },
+                { action: "Steps 6–8 — Review & Create", detail: "Skip Contextual grounding check and Automated Reasoning check, click Create guardrail, and copy the Guardrail ID (z376ixte3dot)." },
+                { action: "Connect to Orchestrator Runtime", detail: "Open Amazon Bedrock AgentCore -> Agents -> orchestrator_runtime_5727abb0 -> Update -> Advanced configurations -> Environment variables. Set GUARDRAIL_ID = z376ixte3dot (keep pre-set GUARDRAIL_VERSION = DRAFT). Click Update runtime and wait for DEFAULT endpoint Active." }
+              ],
+              verify: "Test in Bedrock Guardrail Test panel or Chat UI that 'Project Meridian' and PASSWORD are blocked, DISC-ABC-1234 and USERNAME are masked, and HIGH harmful categories block, then click Check on Challenge A."
+            },
+            {
+              letter: "B",
+              title: "Configure OAuth 2.0 Authentication",
+              consolePath: "Amazon Cognito -> User pools -> supply-chain-agentcore-5727abb0  |  AgentCore -> Agents & Gateways  |  Lambda -> supply-chain-chat-5727abb0",
+              whyOrder: "Must come before Challenge C so the orchestrator and Chat Lambda have valid Cognito M2M tokens with supplychain scopes.",
+              steps: [
+                { action: "1. Inspect Chat Lambda & Cognito Pool", detail: "Check supply-chain-chat-5727abb0 code: token_url = f'{COGNITO_DOMAIN}/oauth2/token', which requires https:// and NO trailing slash, and fetches ClientSecret via cognito-idp:DescribeUserPoolClient. Confirm Pool ID = us-east-1_eXEk9GkFF and Domain = https://supply-chain-5727abb0.auth.us-east-1.amazoncognito.com." },
+                { action: "2. Create Cognito M2M App Client", detail: "In Cognito -> Applications -> App clients -> Create app client: choose 'Machine-to-machine application' (name: supply-chain-m2m-client). Keep 'Automatically generate a new client secret' ON, and turn OFF 'Store secret in AWS Secrets Manager'. Click Create app client and copy Client ID (22gbvul90lbflb7fqj23896tjg)." },
+                { action: "3. Assign Custom Scopes on App Client", detail: "Open the new app client -> Login pages tab -> Edit managed login pages configuration. Confirm OAuth 2.0 grant type = Client credentials, select Custom scopes 'supplychain/read' & 'supplychain/write', remove auto-added default-m2m-resource-server-*/read, and Save changes." },
+                { action: "4. Update Orchestrator Runtime Auth & Env Vars", detail: "AgentCore -> Agents -> orchestrator_runtime_5727abb0 -> Update: under Inbound Auth -> Allowed clients, replace broken client 6rfiutp3qi1j3jrffcu7en691d with 22gbvul90lbflb7fqj23896tjg. Under Advanced configurations -> Environment variables (keep GUARDRAIL_ID & GUARDRAIL_VERSION!), set COGNITO_DOMAIN, COGNITO_CLIENT_ID, COGNITO_USER_POOL_ID with NO trailing spaces. Click Update runtime." },
+                { action: "5. Update MCP Gateway Auth", detail: "AgentCore -> Resources -> Gateways -> supply-chain-gateway-5727abb0 -> Configuration tab -> Inbound Auth -> Edit: set Allowed clients to 22gbvul90lbflb7fqj23896tjg and Save." },
+                { action: "6. Set Chat Lambda Environment Variables", detail: "AWS Lambda -> supply-chain-chat-5727abb0 -> Configuration -> Environment variables -> Edit: set ORCHESTRATOR_RUNTIME_ARN, COGNITO_DOMAIN, COGNITO_CLIENT_ID, COGNITO_USER_POOL_ID (leave COGNITO_CLIENT_SECRET empty) and Save. Ignore any UpdateFunctionCode error if you touched the editor." }
+              ],
+              verify: "Wait for orchestrator_runtime_5727abb0 DEFAULT endpoint Active. Optionally run Lambda Test event {\"resource\": \"/status\", \"httpMethod\": \"GET\"} to confirm clean env var keys, or send a chat message, then click Check on Challenge B."
+            },
+            {
+              letter: "C",
+              title: "Troubleshoot AgentCore Gateway Tool Routing",
+              consolePath: "AgentCore -> Resources -> Gateways -> supply-chain-gateway-5727abb0  |  AgentCore -> Agents -> orchestrator_runtime_5727abb0",
+              whyOrder: "Depends on Challenge B OAuth2 M2M tokens so the orchestrator can authenticate to the MCP Gateway and invoke domain tools.",
+              steps: [
+                { action: "1. Set GATEWAY_URL on Orchestrator", detail: "Copy Gateway resource URL from supply-chain-gateway-5727abb0 -> Configuration: https://supply-chain-gateway-5727abb0-j50gj1dsx7.gateway.bedrock-agentcore.us-east-1.amazonaws.com/mcp. Add GATEWAY_URL to orchestrator_runtime_5727abb0 -> Update -> Environment variables (preserve prior vars) and Update runtime." },
+                { action: "2. Inspect Working Target Convention", detail: "Open inventory-target under Targets to verify conventions: Protocol = MCP, Pass-through = Not passthrough, Outbound Auth = IAM roles." },
+                { action: "3. Fix logistics-target Lambda ARN", detail: "Select logistics-target -> Edit -> change Lambda ARN from inventory-handler-5727abb0 to arn:aws:lambda:us-east-1:054582012707:function:logistics-handler-5727abb0 and Save." },
+                { action: "4. Create quality-target", detail: "Under Targets -> Add: Target protocol = MCP target, Target name = quality-target (exact!), Passthrough = Do not use passthrough - default aggregated, Target type = Lambda ARN (arn:aws:lambda:us-east-1:054582012707:function:quality-handler-5727abb0). Under Target schema, choose 'Define as an S3 resource' -> Browse S3 -> select the file s3://agent-schema-bucket-5727abb0/schemas/quality_tools.json (NOT just the bucket root!). Set Outbound Auth = IAM Role and click Add target." }
+              ],
+              verify: "Verify all 4 targets (inventory-target, logistics-target, supplier-target, quality-target) show Ready and orchestrator DEFAULT endpoint is Active, then click Check on Challenge C."
+            },
+            {
+              letter: "D",
+              title: "Deploy Knowledge Base & KB Specialist Agent Runtime (A2A)",
+              consolePath: "OpenSearch Service -> Serverless  |  Amazon Bedrock -> Knowledge bases  |  AgentCore -> Agents",
+              whyOrder: "Must run before Challenge F so the KB specialist runtime exists when both runtimes are moved into VPC private subnets.",
+              steps: [
+                { action: "1. Verify OpenSearch Serverless Index Schema", detail: "Open Amazon OpenSearch Service -> Serverless -> Collections -> kb-collection (eyvg3kwhjmaur3pumml9) -> Indexes -> bedrock-knowledge-base-index. Note exact custom field names: Vector field = bedrock-kb-vector (faiss, FP32, 1024 dims), Text field = AMAZON_BEDROCK_TEXT_CHUNK, Metadata field = AMAZON_BEDROCK_METADATA." },
+                { action: "2. Create Unstructured Vector Store KB", detail: "Open Amazon Bedrock -> Knowledge bases. Click the dropdown arrow (v) next to 'Create Managed KB' and pick Self-managed KB -> 'Unstructured Vector Store KB'. Use existing service role = KnowledgeBaseRole-5727abb0. Data source = S3 -> s3://supply-chain-knowledge-5727abb0. Embeddings = Titan Text Embeddings V2 (amazon.titan-embed-text-v2:0). Vector store = Use an existing vector store -> OpenSearch Serverless -> Collection ARN, index bedrock-knowledge-base-index, and the 3 exact field names above." },
+                { action: "3. Sync Knowledge Base Data Source", detail: "Create the KB (ID: HNPMR9UTGM), select the S3 data source, and click Sync. Wait for sync to finish." },
+                { action: "4. Create KB Specialist Agent Runtime", detail: "Go to AgentCore -> Agents -> More (v) -> Create runtime agent: Name = kb_specialist_runtime_5727abb0 (must include kb, specialist, or knowledge). Agent source = Existing S3 -> s3://agent-schema-bucket-5727abb0/agent_code/kb_specialist_agent.zip. Change Language runtime from Python 3.14 to Python 3.11; Entry point = main.py. Permissions = Use another role -> KBSpecialistRuntimeRole-5727abb0." },
+                { action: "5. Configure KB Specialist Auth & Env Vars", detail: "Inbound Auth: Protocol = HTTP, Type = JWT -> switch from Quick create to 'Use existing Identity provider configurations' -> Discovery URL = https://cognito-idp.us-east-1.amazonaws.com/us-east-1_eXEk9GkFF/.well-known/openid-configuration -> Allowed clients = 22gbvul90lbflb7fqj23896tjg. Advanced configurations -> Environment variables: MODEL_ID = amazon.nova-lite-v1:0, KNOWLEDGE_BASE_ID = HNPMR9UTGM. Create runtime and copy its ARN." },
+                { action: "6. Connect KB Specialist to Orchestrator", detail: "On orchestrator_runtime_5727abb0 -> Update -> Environment variables, set KB_SPECIALIST_RUNTIME_ARN = arn:aws:bedrock-agentcore:us-east-1:054582012707:runtime/kb_specialist_runtime_5727abb0-dvYf5O9Y4U (preserve prior vars) and Update runtime." }
+              ],
+              verify: "Confirm KB S3 sync completed, both runtimes' DEFAULT endpoints show Active, and click Check on Challenge D."
+            },
+            {
+              letter: "E",
+              title: "Configure AgentCore Memory for Conversation Persistence",
+              consolePath: "AgentCore -> Resources -> Memory -> Create memory  |  AgentCore -> Agents -> orchestrator_runtime_5727abb0  |  CloudFront Chat UI",
+              whyOrder: "Configures long-term conversation persistence and validates end-to-end recall in the CloudFront UI before moving into VPC mode.",
+              steps: [
+                { action: "1. Create Memory Resource", detail: "AgentCore -> Resources -> Memory -> Create memory: Name = supply_chain_memory_5727abb0, Short-term raw event expiration = 30 days." },
+                { action: "2. Configure 3 Built-in Strategies & Custom Namespaces", detail: "Add Built-in strategies for Semantic, User preference, and Summarization. Edit EACH strategy individually and set its exact Namespace template (no leading /, no trailing spaces): Semantic = supplychain/user/{actorId}/semantic | User preference = supplychain/user/{actorId}/preferences | Summarization = supplychain/user/{actorId}/session/{sessionId}/summary. Create memory, wait for Active, and copy Memory ID (supply_chain_memory_5727abb0-CxDqmMExRc)." },
+                { action: "3. Attach MEMORY_ID to Orchestrator", detail: "Update orchestrator_runtime_5727abb0 -> Environment variables -> add MEMORY_ID = supply_chain_memory_5727abb0-CxDqmMExRc (use Memory ID, not ARN). Update runtime and wait for DEFAULT endpoint Active." },
+                { action: "4. Wait for UI Memory Badge Active & Seed Preference", detail: "Open https://d2j96a2qetmo0f.cloudfront.net, wait ~60s (for Lambda status cache) and hard-refresh until bottom-left Memory badge turns green Active. Click '+ New' and send: 'My name is Alex and I prefer detailed reports'." },
+                { action: "5. Wait 60–75s & Validate Cross-Session Recall", detail: "Wait a full 60-75 seconds for asynchronous extraction, click '+ New', and ask 'What is my name and what kind of reports do I prefer?' to verify recall." }
+              ],
+              verify: "Confirm Memory badge is Active, preference recall succeeded after 60s wait, and click Check on Challenge E."
+            },
+            {
+              letter: "F",
+              title: "Secure Agent Runtimes by Using VPC Networking",
+              consolePath: "Amazon VPC -> Endpoints -> Create endpoint  |  AgentCore -> Agents -> orchestrator & kb_specialist runtimes",
+              whyOrder: "Always execute LAST: both runtimes exist, A–E are verified working, and both runtimes migrate together into private VPC subnets.",
+              steps: [
+                { action: "1. Verify Existing VPC Resources", detail: "In VPC -> Endpoints, confirm pre-existing S3 Gateway endpoint (com.amazonaws.us-east-1.s3) in vpc-0fc6847231de4ae4c (along with private-subnet NAT Gateway for Cognito)." },
+                { action: "2. Create 4 VPC Interface Endpoints (PrivateLink)", detail: "Create 4 AWS services Interface endpoints for: (1) com.amazonaws.us-east-1.bedrock-agentcore.gateway, (2) com.amazonaws.us-east-1.bedrock-agentcore, (3) com.amazonaws.us-east-1.bedrock-runtime, (4) com.amazonaws.us-east-1.logs. On ALL 4 set: VPC = vpc-0fc6847231de4ae4c, Subnets = BOTH subnet-08b322d9de2b6c832 & subnet-0f2f60747ff5f86fe, Security group = sg-018fe68ff7b6545ca, Additional settings -> Enable DNS name (Private DNS) = Checked. Wait for Available." },
+                { action: "3. Move orchestrator_runtime_5727abb0 to VPC Mode", detail: "AgentCore -> Agents -> orchestrator_runtime_5727abb0 -> Update -> Advanced configurations -> Security: switch from Public to VPC (Virtual Private Cloud), select vpc-0fc6847231de4ae4c, both private subnets (subnet-08b322d9de2b6c832, subnet-0f2f60747ff5f86fe), and sg-018fe68ff7b6545ca. Preserve ALL env vars and click Update runtime." },
+                { action: "4. Move kb_specialist_runtime_5727abb0 to VPC Mode", detail: "AgentCore -> Agents -> kb_specialist_runtime_5727abb0 -> Update -> Advanced configurations -> Security: switch from Public to VPC with the exact same VPC, both private subnets, and sg-018fe68ff7b6545ca. Preserve MODEL_ID & KNOWLEDGE_BASE_ID and click Update runtime." },
+                { action: "5. Wait for ENIs & Verify End-to-End", detail: "Wait several minutes until both runtimes' DEFAULT endpoints return to Active. Hard-refresh https://d2j96a2qetmo0f.cloudfront.net so the VPC badge turns green Active, test an inventory/Gateway query and a KB query in chat, then click Check on Challenge F." }
+              ],
+              verify: "All 4 Interface Endpoints Available, both runtimes Active in VPC mode, CloudFront shows all 6 badges green (OAuth2, Gateway, Knowledge Base, Memory, Guardrails, VPC), and Challenge F Check passes (6/6 100%)."
+            }
+          ]
+        }
       }
     ];
 
@@ -921,6 +1039,7 @@
       renderFlow();
       renderFixes();
       renderExplain();
+      renderRunbook();
     }
 
     function renderFlow() {
@@ -1060,6 +1179,103 @@
       wrap.querySelectorAll('.fc').forEach(c => c.onclick = () => c.querySelector('.fc-a').classList.toggle('hidden'));
     }
 
+    function renderRunbook() {
+      const item = getCurrentLab();
+      const wrap = document.getElementById('panel-runbook');
+      if (!item) return;
+
+      const esc = s => String(s || '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+      const rb = item.runbook;
+
+      if (!rb) {
+        const fixes = item.diyFixes || [];
+        wrap.innerHTML = `
+          <div class="border rounded-xl p-4 space-y-2" style="background-color: var(--card-bg); border-color: var(--border);">
+            <h2 class="text-sm font-semibold" style="color: var(--text-main);">Step-by-Step Execution Summary</h2>
+            <p class="text-xs" style="color: var(--text-muted);">${esc(item.eli5Summary || item.bigPictureAnalogy || '')}</p>
+          </div>
+          ${fixes.map((f, idx) => `
+            <div class="border rounded-xl p-4 space-y-2" style="background-color: var(--card-bg); border-color: var(--border);">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full" style="background-color: var(--primary); color: var(--primary-fg);">Step ${idx + 1}</span>
+                <span class="text-xs font-semibold" style="color: var(--text-muted);">${esc(f.tag)}</span>
+              </div>
+              <h3 class="text-sm font-semibold" style="color: var(--text-main);">${esc(f.title)}</h3>
+              <p class="text-xs leading-relaxed" style="color: var(--text-main);">${esc(f.fixLayman)}</p>
+              ${f.codeSnippet ? `<pre class="font-mono text-xs p-3 rounded-lg border overflow-x-auto" style="background-color: var(--content-bg); border-color: var(--border); color: var(--text-main);">${esc(f.codeSnippet)}</pre>` : ''}
+            </div>
+          `).join('')}`;
+        return;
+      }
+
+      wrap.innerHTML = `
+        <div class="border rounded-xl p-4 md:p-5 space-y-3" style="background-color: var(--card-bg); border-color: var(--border);">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded" style="background-color: var(--primary); color: var(--primary-fg);">Execution Order</span>
+              <h2 class="text-sm md:text-base font-bold mt-1.5" style="color: var(--text-main);">${esc(rb.overviewTitle)}</h2>
+            </div>
+          </div>
+          <p class="text-xs leading-relaxed" style="color: var(--text-muted);">${esc(rb.overviewSummary)}</p>
+          <div class="border rounded-lg p-3 space-y-1.5" style="background-color: var(--content-bg); border-color: var(--border);">
+            <div class="text-xs font-semibold" style="color: var(--accent);">Global Rules Across All Challenges</div>
+            <ul class="text-xs space-y-1 pl-4 list-disc leading-relaxed" style="color: var(--text-main);">
+              ${(rb.goldenRules || []).map(r => `<li>${esc(r)}</li>`).join('')}
+            </ul>
+          </div>
+          <details class="border rounded-lg p-3" style="background-color: var(--content-bg); border-color: var(--border);">
+            <summary class="text-xs font-semibold cursor-pointer" style="color: var(--primary);">Solution Resources Reference Table (Click to Expand / Copy)</summary>
+            <div class="mt-2.5 divide-y text-xs" style="border-color: var(--border);">
+              ${(rb.solutionResources || []).map((row, idx) => `
+                <div class="py-1.5 flex flex-wrap items-center justify-between gap-2" style="border-color: var(--border);">
+                  <span class="font-semibold" style="color: var(--text-muted);">${esc(row.k)}</span>
+                  <div class="flex items-center gap-2 max-w-full">
+                    <code class="font-mono text-[11px] px-2 py-0.5 rounded break-all" style="background-color: var(--card-bg); color: var(--text-main);">${esc(row.v)}</code>
+                    <button data-copy-idx="${idx}" class="copy-res-btn text-[11px] px-2 py-0.5 rounded border font-semibold shrink-0 hover:opacity-80" style="background-color: var(--secondary); color: var(--secondary-fg); border-color: var(--border);">Copy</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </details>
+        </div>
+
+        ${(rb.challenges || []).map(ch => `
+          <div class="border rounded-xl p-4 md:p-5 space-y-3" style="background-color: var(--card-bg); border-color: var(--border);">
+            <div class="flex flex-wrap items-start justify-between gap-2 border-b pb-2.5" style="border-color: var(--border);">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0" style="background-color: var(--primary); color: var(--primary-fg);">${esc(ch.letter)}</span>
+                <div>
+                  <h3 class="text-sm font-bold" style="color: var(--text-main);">Challenge ${esc(ch.letter)}: ${esc(ch.title)}</h3>
+                  <div class="text-[11px] font-mono mt-0.5" style="color: var(--text-muted);">${esc(ch.consolePath)}</div>
+                </div>
+              </div>
+            </div>
+            <p class="text-xs" style="color: var(--text-muted);"><strong style="color: var(--accent);">Why this order:</strong> ${esc(ch.whyOrder)}</p>
+            <div class="space-y-2">
+              ${(ch.steps || []).map((st, sIdx) => `
+                <div class="border rounded-lg p-3 space-y-1" style="background-color: var(--content-bg); border-color: var(--border);">
+                  <div class="text-xs font-semibold" style="color: var(--text-main);">${sIdx + 1}. ${esc(st.action)}</div>
+                  <div class="text-xs leading-relaxed" style="color: var(--text-muted);">${esc(st.detail)}</div>
+                </div>
+              `).join('')}
+            </div>
+            <div class="border-l-4 rounded-r-lg p-3 text-xs leading-relaxed" style="background-color: var(--content-bg); border-color: var(--accent); color: var(--text-main);">
+              <strong>Verify Before Clicking Check:</strong> ${esc(ch.verify)}
+            </div>
+          </div>
+        `).join('')}
+      `;
+
+      wrap.querySelectorAll('.copy-res-btn').forEach(btn => {
+        btn.onclick = () => {
+          const val = (rb.solutionResources[+btn.dataset.copyIdx] || {}).v || '';
+          navigator.clipboard?.writeText(val);
+          btn.textContent = 'Copied!';
+          setTimeout(() => { btn.textContent = 'Copy'; }, 1200);
+        };
+      });
+    }
+
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.onclick = () => {
         document.querySelectorAll('.tab-btn').forEach(b => {
@@ -1072,7 +1288,7 @@
             b.style.color = 'var(--text-muted)';
           }
         });
-        ['flow', 'fixes', 'explain'].forEach(p => document.getElementById(`panel-${p}`).classList.toggle('hidden', p !== btn.dataset.tab));
+        ['flow', 'fixes', 'explain', 'runbook'].forEach(p => document.getElementById(`panel-${p}`).classList.toggle('hidden', p !== btn.dataset.tab));
       };
     });
 
