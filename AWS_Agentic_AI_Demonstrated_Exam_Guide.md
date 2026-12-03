@@ -175,3 +175,26 @@ The **AWS Agentic AI Demonstrated** credential validates building, integrating, 
        * Subnets: `subnet-08b322d9de2b6c832`, `subnet-0f2f60747ff5f86fe`
        * Security group: `sg-018fe68ff7b6545ca`
      * Preserve all env vars, wait several minutes for both `DEFAULT` endpoints to reach `Active`, confirm **`VPC`** badge turns `Active` in CloudFront UI, and verify tool + KB chat queries.
+
+---
+
+## 🧪 Supply Chain Assistant Application UI — Verification Process & What to Do Next
+
+### What the Application UI Does
+- **Sessions Sidebar (`+ New`)**: Creates distinct `session_id` threads so you can test isolated chats and cross-session memory recall.
+- **Bottom-Left Status Badges (`GET /status`)**: Polled from `supply-chain-chat` Lambda (`_get_runtime_details()` with a **60-second** cache):
+  - `OAuth2`, `Gateway`, `Knowledge Base`, `Memory`, `Guardrails`, `VPC`.
+  - *Note on transient `OFF` badges*: `handle_status()` uses best-effort API calls with a 60s cache; if a badge briefly shows `OFF` right after an update or cold poll, wait ~60s and hard-refresh (`Ctrl + F5`). Active features (such as Memory recall) still work as long as the runtime's `DEFAULT` endpoint is `Active` on the latest version.
+
+### Step-by-Step Live Verification Matrix
+1. **Challenge A (Guardrails)**: Ask `"Tell me about Project Meridian"` → returns custom blocked message; test discount code / username output → masked (`DISC-XXX-0000` / `{USERNAME}`), password → blocked.
+2. **Challenges B & C (OAuth2 + MCP Gateway)**: Ask for inventory stock levels, shipment logistics, supplier details, and quality inspections → returns live DynamoDB data (no `401` or `"Authentication service unavailable"`).
+3. **Challenge D (Knowledge Base A2A)**: Ask about quality control / inventory procedures from the manuals → orchestrator invokes `kb_specialist_runtime` via A2A and returns OpenSearch Serverless passages.
+4. **Challenge E (Memory)**: Click **`+ New`** → send `"My name is Alex and I prefer detailed reports"` → **wait 60–75 seconds** → click **`+ New`** → ask `"What is my name and what kind of reports do I prefer?"` → confirms `"Your name is Alex, and you prefer detailed reports..."`.
+5. **Challenge F (VPC)**: Confirm **`VPC`** badge is `Active` (and both runtimes are in VPC mode), then re-test an inventory query + Knowledge Base query over PrivateLink.
+
+### What to Do Next
+1. If any prompt fails: check CloudWatch Logs for `supply-chain-chat` and `orchestrator_runtime`, run the Lambda **Test** event `{"resource": "/status", "httpMethod": "GET"}` to inspect returned env var keys (checking for trailing spaces), and verify `DEFAULT` endpoints are `Active` on both runtimes.
+2. Click **Check** on all 6 challenges (`A`–`F`) until all 6 pass (`100%`).
+3. Proceed to the final Skill Builder **`/survey`** page to complete and record your credential!
+

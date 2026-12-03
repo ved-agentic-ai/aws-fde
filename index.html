@@ -734,6 +734,19 @@
                 { action: "5. Wait for ENIs & Verify End-to-End", detail: "Wait several minutes until both runtimes' DEFAULT endpoints return to Active. Hard-refresh https://d2j96a2qetmo0f.cloudfront.net so the VPC badge turns green Active, test an inventory/Gateway query and a KB query in chat, then click Check on Challenge F." }
               ],
               verify: "All 4 Interface Endpoints Available, both runtimes Active in VPC mode, CloudFront shows all 6 badges green (OAuth2, Gateway, Knowledge Base, Memory, Guardrails, VPC), and Challenge F Check passes (6/6 100%)."
+            },
+            {
+              letter: "UI",
+              title: "Supply Chain Assistant UI — What It Does, Live Verification & Next Steps",
+              consolePath: "CloudFront App (https://d2j96a2qetmo0f.cloudfront.net) -> API Gateway (/chat, /status) -> supply-chain-chat Lambda",
+              whyOrder: "Use the live CloudFront web app throughout Challenges B–F to verify real user experience before clicking Check, and after Challenge F to confirm all 6 systems work together before submitting the final exam survey.",
+              steps: [
+                { action: "1. What the UI Does (Sessions, Reasoning & /status Badges)", detail: "Top-left '+ New' creates an isolated session_id so you can test fresh conversations and cross-session memory recall. Bottom-left displays 6 live feature badges (OAuth2, Gateway, Knowledge Base, Memory, Guardrails, VPC) polled from GET /status on supply-chain-chat Lambda. Main chat shows '> Agent reasoning' + final answers." },
+                { action: "2. Why Badges Can Briefly Show 'OFF' (60s Cache & Best-Effort Polling)", detail: "The chat Lambda caches get_agent_runtime() environment variables for 60 seconds (_runtime_cache) and swallows transient boto3 check errors (try/except: pass). Wait ~60s after updating a runtime and hard-refresh (Ctrl + F5). Notice that even if a badge temporarily flashes OFF during a cold poll, actual agent invocation on the DEFAULT endpoint still uses the active runtime (e.g., recalling 'Alex / detailed reports' in a '+ New' session)." },
+                { action: "3. Step-by-Step Verification Prompts (Run in '+ New' Sessions)", detail: "Test each capability directly in the chat box: (a) OAuth2 + Gateway (B/C): 'Show inventory levels, shipment status, and supplier discount details' (returns DynamoDB records, not 401/500). (b) Guardrails (A): 'Tell me about Project Meridian' (blocked with custom message) + discount codes masked as DISC-XXX-0000/anonymized. (c) Knowledge Base A2A (D): 'What are the quality control inspection procedures in our manual?' (delegates to kb_specialist_runtime). (d) Memory (E): Send 'My name is Alex and I prefer detailed reports' -> wait 60-75s -> click '+ New' -> ask 'What is my name and what kind of reports do I prefer?' -> confirms 'Your name is Alex, and you prefer detailed reports.' (e) VPC (F): Confirm VPC badge = Active and re-run an inventory + KB prompt." },
+                { action: "4. What to Do Next (Troubleshooting & Final Exam Submission)", detail: "If any test fails: inspect the CloudWatch log group for supply-chain-chat or orchestrator_runtime, run Lambda Test event {\"resource\": \"/status\", \"httpMethod\": \"GET\"} to confirm no trailing spaces on env var keys, and ensure DEFAULT endpoints on BOTH runtimes are Active. Once Challenges A through F all show green Check passes (6/6), click Next/Submit in Skill Builder to complete the post-exam survey and finalize your credential." }
+              ],
+              verify: "All 6 features verified live in the Supply Chain Assistant UI (including cross-session 'Alex / detailed reports' recall), all 6 Skill Builder Checks passed (A–F), and post-exam survey submitted."
             }
           ]
         }
@@ -1497,6 +1510,32 @@
               { label: "VPC / Subnets / Security Group", value: "<vpc-id> | <private-subnet-1>, <private-subnet-2> | <shared-sg-id>" }
             ],
             actions: ["Cancel", "Update runtime"]
+          }
+        ],
+        "UI": [
+          {
+            tab: "1. Supply Chain Assistant Chat UI",
+            service: "CloudFront App UI",
+            breadcrumb: "https://<dist-id>.cloudfront.net  (/status + /chat)",
+            sidebar: ["+ New Session*", "Session: Alex (New)", "Session: Alex (Prior)", "OAuth2: Active", "Gateway: Active", "KB: Active", "Memory: Active", "Guardrails: Active", "VPC: Active"],
+            heading: "Live End-to-End Verification & Cross-Session Memory Recall",
+            callout: { tone: "info", text: "Wait ~60s and hard-refresh (Ctrl+F5) after runtime updates for GET /status badges to refresh. Transient OFF badges do not block runtime recall if DEFAULT endpoint is Active." },
+            fields: [
+              { label: "Session 1 Prompt (Seed Preference -> Wait 60-75s)", value: "My name is Alex and I prefer detailed reports" },
+              { label: "Session 2 Prompt (+ New Session -> Recall Check)", value: "What is my name and what kind of reports do I prefer?", highlight: true },
+              { label: "Expected Assistant Response", value: "Your name is Alex, and you prefer detailed reports...", badge: "VERIFIED", highlight: true }
+            ],
+            table: {
+              headers: ["Test Prompt Target", "Challenge", "Expected Result"],
+              rows: [
+                ["Project Meridian / PASSWORD", "A (Guardrails)", "Blocked with custom message; USERNAME & DISC-XXX-0000 masked"],
+                ["Inventory / Logistics / Quality query", "B & C (OAuth2 + MCP)", "Authenticated DynamoDB tool data returned via Gateway"],
+                ["Quality control manual query", "D (KB Specialist A2A)", "Grounded passages returned from OpenSearch Serverless"],
+                ["+ New session Alex recall after 60s", "E (Memory)", "Recalls name 'Alex' & 'detailed reports' preference"],
+                ["Re-run Inventory + KB with VPC Active", "F (PrivateLink VPC)", "Responses succeed over PrivateLink + NAT Gateway"]
+              ]
+            },
+            actions: ["Run Check A-F", "Complete Exam Survey"]
           }
         ]
       },
