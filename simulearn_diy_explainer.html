@@ -147,9 +147,9 @@
         <div>
           <div class="flex items-center gap-2">
             <span id="badge-category" class="text-xs font-semibold px-2.5 py-0.5 rounded-full border" style="background-color: var(--secondary); color: var(--secondary-fg); border-color: var(--border);">Micro-Credential</span>
-            <span id="badge-status" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">PASSED / CERTIFIED (7/7 100%) 🏆</span>
+            <span id="badge-status" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">PASSED / CERTIFIED (6/6 100%) 🏆</span>
           </div>
-          <h1 id="lab-title" class="text-base md:text-xl font-bold mt-1.5" style="color: var(--text-main);">AWS Data Lakehouse Demonstrated</h1>
+          <h1 id="lab-title" class="text-base md:text-xl font-bold mt-1.5" style="color: var(--text-main);">AWS Agentic AI Demonstrated</h1>
         </div>
         <div class="flex items-center gap-2">
           <label for="lab-select" id="lab-select-label" class="text-xs font-semibold" style="color: var(--text-muted);">Select Module:</label>
@@ -201,7 +201,7 @@
   <script>
     let activeTrack = 'mc'; 
     let currentDiyIdx = 0;  
-    let currentMcIdx = 0;   
+    let currentMcIdx = 1;   
     let stepIdx = 0;
     let timer = null;
     const fixState = {};
@@ -356,6 +356,253 @@
           { q: "What is the difference between Lake Formation LF-Tags and Data Cell Filters?", a: "LF-Tags provide coarse-grained Tag-Based Access Control (TBAC) across databases and tables, while Data Cell Filters provide fine-grained row-level filtering and column-level masking on individual tables." },
           { q: "How does Iceberg's snapshot rollback procedure prevent data loss during deduplication?", a: "Instead of running costly row-by-row DELETEs, Iceberg maintains immutable snapshots. Calling rollback_to_snapshot instantly and atomically reverts the table metadata pointer to a known clean snapshot in constant time." },
           { q: "Why is an Input Transformer necessary when triggering Step Functions from EventBridge S3 events?", a: "S3 ObjectCreated events contain deep nested metadata (e.g., $.detail.bucket.name). Step Functions state machines typically expect flat JSON payloads ({bucket, key}). The transformer extracts only the essential fields." }
+        ]
+      },
+      {
+        id: "aws-agentic-ai-demonstrated",
+        number: 2,
+        title: "AWS Agentic AI Demonstrated",
+        shortTitle: "Agentic AI Demonstrated",
+        credentialId: "a8a30a05-2db8-486c-9ce0-32f02d601ead",
+        simulearnUrl: "https://credentials.skillbuilder.aws/credential/a8a30a05-2db8-486c-9ce0-32f02d601ead",
+        status: "PASSED / CERTIFIED (6/6 100%)",
+        awsServices: ["Amazon Bedrock AgentCore Runtime", "Amazon Bedrock Guardrails", "Amazon Cognito (OAuth2 M2M)", "AgentCore Gateway (MCP)", "Amazon Bedrock Knowledge Bases", "OpenSearch Serverless", "AgentCore Memory", "Amazon VPC (PrivateLink)"],
+        bigPictureAnalogy: "Think of an enterprise supply chain command center built on Amazon Bedrock AgentCore: a CloudFront receptionist sends requests through a Chat Lambda that fetches an OAuth2 M2M badge from Cognito, hands the task to the Nova Pro Orchestrator inside a locked private VPC, filters every prompt and reply through Bedrock Guardrails, calls 4 warehouse/logistics/supplier/quality specialists over an MCP Gateway, consults a Knowledge Base Librarian via A2A over OpenSearch Serverless, and remembers user preferences across sessions in AgentCore Memory.",
+        eli5Summary: "End-to-end production hardening of a multi-agent supply chain AI on Amazon Bedrock AgentCore: configuring Bedrock Guardrails content/PII safety, Cognito OAuth2 client_credentials M2M auth, MCP Gateway Lambda routing, OpenSearch Serverless RAG + A2A KB Specialist runtime, cross-session AgentCore Memory namespaces, and PrivateLink VPC isolation.",
+        elevatorPitch30s: "The AWS Agentic AI Demonstrated credential validates full-stack production engineering with Amazon Bedrock AgentCore. Across 6 live challenges (A-F), I enforced Bedrock Guardrails (custom blocked messages, Classic high-strength harmful filters, Project Meridian word block, regex discount masking, and PASSWORD blocking), fixed Cognito M2M OAuth2 client_credentials JWT auth across Lambda/Runtime/Gateway, repaired and extended MCP Gateway Lambda targets with S3 schemas, built an Unstructured Vector Store Knowledge Base on OpenSearch Serverless wired to an A2A Nova Lite specialist runtime, configured 3 custom AgentCore Memory namespaces, and isolated both runtimes in private VPC subnets with PrivateLink interface endpoints.",
+        architectureNodes: [
+          { id: "ui", label: "Chat UI", sub: "CloudFront + API GW", x: 15, y: 25 },
+          { id: "cognito", label: "Cognito OAuth2", sub: "M2M client_credentials", x: 15, y: 215 },
+          { id: "chat", label: "Chat Lambda", sub: "supply-chain-chat", x: 165, y: 120 },
+          { id: "guardrail", label: "Guardrails", sub: "z376ixte3dot (Classic)", x: 320, y: 20 },
+          { id: "orch", label: "Orchestrator", sub: "AgentCore VPC + Nova Pro", x: 320, y: 120 },
+          { id: "memory", label: "AgentCore Memory", sub: "3 Custom Namespaces", x: 320, y: 220 },
+          { id: "gateway", label: "MCP Gateway", sub: "4 Domain Targets", x: 515, y: 50 },
+          { id: "kb", label: "KB Specialist A2A", sub: "Nova Lite + OpenSearch", x: 515, y: 190 }
+        ],
+        architectureSteps: [
+          { from: "ui", to: "chat", title: "1. Chat Request Enters API & Lambda", layman: "User sends a message from the CloudFront UI (d2j96a2qetmo0f.cloudfront.net) to API Gateway and the supply-chain-chat-5727abb0 Lambda.", detail: "Lambda serves GET /status (polling orchestrator env vars & VPC mode) and POST /chat." },
+          { from: "chat", to: "cognito", title: "2. OAuth2 M2M Token Exchange (Challenge B)", layman: "Chat Lambda fetches the client secret via cognito-idp:DescribeUserPoolClient and exchanges credentials for a Cognito JWT with supplychain/read and supplychain/write scopes.", detail: "POST {COGNITO_DOMAIN}/oauth2/token (client_id=22gbvul90lbflb7fqj23896tjg, grant_type=client_credentials) over NAT Gateway in VPC." },
+          { from: "chat", to: "orch", title: "3. JWT-Authorized Runtime Invocation", layman: "Chat Lambda invokes orchestrator_runtime_5727abb0 DEFAULT endpoint over HTTPS using the Bearer JWT token validated by AgentCore Inbound Auth.", detail: "JWT Discovery URL: cognito-idp.us-east-1.amazonaws.com/us-east-1_eXEk9GkFF/.well-known/openid-configuration; allowedClients=[22gbvul90lbflb7fqj23896tjg]." },
+          { from: "orch", to: "guardrail", title: "4. Content Safety & PII Filtering (Challenge A)", layman: "Bedrock Guardrails inspects prompts and responses: blocking HATE/INSULTS/MISCONDUCT/VIOLENCE (HIGH), profanity, Project Meridian, and PASSWORD, while masking USERNAME and DISC-XXX-0000.", detail: "GUARDRAIL_ID=z376ixte3dot, GUARDRAIL_VERSION=DRAFT, Classic tier, custom blocked messaging for input & output." },
+          { from: "orch", to: "gateway", title: "5. MCP Gateway Domain Tool Routing (Challenge C)", layman: "Orchestrator discovers and calls 4 domain tools (inventory, supplier, logistics, quality) through supply-chain-gateway-5727abb0 using IAM-authorized Lambda targets.", detail: "GATEWAY_URL=.../mcp; logistics-target fixed to logistics-handler-5727abb0; quality-target created with S3 schema quality_tools.json." },
+          { from: "orch", to: "kb", title: "6. A2A Delegation to KB Specialist (Challenge D)", layman: "Policy and manual questions route via Agent-to-Agent HTTP invocation to kb_specialist_runtime_5727abb0 (Nova Lite), which retrieves chunks from OpenSearch Serverless.", detail: "KB HNPMR9UTGM uses Titan Embed V2 + index bedrock-knowledge-base-index (vector: bedrock-kb-vector, text: AMAZON_BEDROCK_TEXT_CHUNK)." },
+          { from: "orch", to: "memory", title: "7. Cross-Session Memory Persistence (Challenge E)", layman: "AgentCoreMemorySessionManager asynchronously extracts user preferences, semantic facts, and session summaries into 3 custom namespaces.", detail: "MEMORY_ID=supply_chain_memory_5727abb0-CxDqmMExRc; 30-day raw expiry; extraction completes in 30-60s." },
+          { from: "orch", to: "gateway", title: "8. PrivateLink VPC Isolation (Challenge F)", layman: "Both runtimes run in private subnets using 4 PrivateLink VPC Interface Endpoints with Private DNS enabled so AWS traffic stays off the public internet.", detail: "VPC vpc-0fc6847231de4ae4c, subnets subnet-08b322d9de2b6c832 & subnet-0f2f60747ff5f86fe, SG sg-018fe68ff7b6545ca." }
+        ],
+        diyFixes: [
+          {
+            tag: "Execution Blueprint (A -> F)",
+            title: "0. Optimal Execution Order & Global Traps Across All 6 Challenges",
+            beforeVisual: "Random order (e.g., VPC before KB runtime exists) + copy-button trailing spaces + overwriting env vars ❌",
+            afterVisual: "Strict A -> B -> C -> D -> E -> F sequence, preserved env vars, zero trailing spaces, 6/6 Check passes ✅",
+            problemLayman: "Multiple challenges update the same orchestrator_runtime_5727abb0 (creating new numbered versions and updating the DEFAULT endpoint), while Skill Builder's copy icon injects trailing spaces and VPC mode breaks debugging if applied too early.",
+            fixLayman: "Execute A (Guardrails) -> B (OAuth2 M2M) -> C (MCP Gateway) -> D (KB + Specialist A2A) -> E (Memory) -> F (VPC PrivateLink last), preserving all prior environment variables on every Update runtime.",
+            analogy: "Wire electricity (B) and plumbing (C-E) inside the building before locking all exterior doors and switching to private underground tunnels (F).",
+            granularSteps: [
+              "A first (standalone): attaches GUARDRAIL_ID to orchestrator without depending on Gateway, KB, Memory, or VPC.",
+              "B before C: Gateway tool calls require Cognito M2M client_credentials tokens and matching allowedClients.",
+              "D before F: kb_specialist_runtime_5727abb0 must exist before migrating both runtimes into VPC private subnets.",
+              "F last: moving runtimes to private subnets + PrivateLink endpoints last ensures networking issues never block debugging B-E.",
+              "CloudFront App URL: https://d2j96a2qetmo0f.cloudfront.net (has bottom-left live status badges for OAuth2, Gateway, Knowledge Base, Memory, Guardrails, VPC).",
+              "Chat Handler Lambda: supply-chain-chat-5727abb0 (polls get_agent_runtime every 60s for /status badges)."
+            ],
+            pitfalls: [
+              "Skill Builder copy icon trap: copying key names can add a trailing space (e.g. 'COGNITO_CLIENT_ID '), causing graders to report the variable missing.",
+              "Never overwrite prior env vars when clicking Update runtime on orchestrator_runtime_5727abb0 — always keep GUARDRAIL_ID, GUARDRAIL_VERSION, COGNITO_*, GATEWAY_URL, KB_SPECIALIST_RUNTIME_ARN, MEMORY_ID, and MODEL_ID.",
+              "Always wait for both the new runtime version AND its DEFAULT endpoint to become Active before clicking Check.",
+              "Lambda code editing is blocked by IAM (lambda:UpdateFunctionCode denied); only Configuration -> Environment variables can and should be edited."
+            ],
+            codeSnippet: "# Shared Session Environment Reference (us-east-1 | Account 054582012707)\nORCHESTRATOR_RUNTIME_ARN=arn:aws:bedrock-agentcore:us-east-1:054582012707:runtime/orchestrator_runtime_5727abb0-LhxrEdGd03\nKB_SPECIALIST_RUNTIME_ARN=arn:aws:bedrock-agentcore:us-east-1:054582012707:runtime/kb_specialist_runtime_5727abb0-dvYf5O9Y4U\nCOGNITO_USER_POOL_ID=us-east-1_eXEk9GkFF\nCOGNITO_DOMAIN=https://supply-chain-5727abb0.auth.us-east-1.amazoncognito.com\nCOGNITO_CLIENT_ID=22gbvul90lbflb7fqj23896tjg\nGUARDRAIL_ID=z376ixte3dot\nGUARDRAIL_VERSION=DRAFT\nGATEWAY_URL=https://supply-chain-gateway-5727abb0-j50gj1dsx7.gateway.bedrock-agentcore.us-east-1.amazonaws.com/mcp\nKNOWLEDGE_BASE_ID=HNPMR9UTGM\nMEMORY_ID=supply_chain_memory_5727abb0-CxDqmMExRc",
+            codeExplained: [
+              { part: "DEFAULT endpoint lifecycle", meaning: "Every Update runtime creates a new immutable version (v1 -> v2 -> ...) and asynchronously re-points the DEFAULT endpoint." },
+              { part: "handle_status() 60s cache", meaning: "supply-chain-chat-5727abb0 caches get_agent_runtime() env vars for 60s, so wait ~60s and hard-refresh the CloudFront UI after runtime updates." }
+            ]
+          },
+          {
+            tag: "Challenge A: Amazon Bedrock Guardrails",
+            title: "1. Content Safety, Custom Messaging, Word & PII Policies",
+            beforeVisual: "No guardrail attached -> leaks 'Project Meridian', raw DISC-XXX-0000 codes, USERNAME/PASSWORD PII & harmful prompts ❌",
+            afterVisual: "supply-chain-guardrail (z376ixte3dot, Classic tier, DRAFT) blocks Project Meridian & PASSWORD, masks USERNAME & DISC codes ✅",
+            problemLayman: "The orchestrator agent had no safety filters or PII redaction, exposing confidential supplier discount codes, secret project names, user credentials, and unsafe outputs.",
+            fixLayman: "Created supply-chain-guardrail in Amazon Bedrock with custom blocked messages, HIGH harmful content filters (Classic tier), profanity + 'Project Meridian' word filters, regex + PII sensitive info policies, and set GUARDRAIL_ID on orchestrator_runtime_5727abb0.",
+            analogy: "Placing a strict compliance inspector at both the entrance and exit doors who blocks secret codewords and passwords outright while redacting usernames and discount codes with black marker.",
+            granularSteps: [
+              "Step 1 (Details): Name = supply-chain-guardrail. Replace pre-filled default 'Sorry, the model cannot answer this question.' with custom blocked messaging for BOTH prompts (inputs) and responses (outputs).",
+              "Step 2 (Content filters): Enable HATE, INSULTS, MISCONDUCT, VIOLENCE at HIGH threshold (Action = Block) for both Prompts and Responses.",
+              "Step 2 (Filter tier): Switch Content filters tier from 'Standard - recommended' to 'Classic' so no cross-Region inference opt-in or cross-Region IAM permissions are needed in us-east-1.",
+              "Step 3 (Denied topics): Leave empty (not required).",
+              "Step 4 (Word filters): Enable Filter profanity (Input & Output = Block) AND add custom phrase 'Project Meridian' (exact casing, Input & Output = Block).",
+              "Step 5 (Sensitive info - PII): Add USERNAME -> Input: Mask, Output: Mask. Add PASSWORD -> Input: Block, Output: Block.",
+              "Step 5 (Sensitive info - Regex): Add pattern name 'discount-code', regex DISC-[A-Z]{3}-\\d{4}, Input: Mask, Output: Mask.",
+              "Connect in AgentCore -> Agents -> orchestrator_runtime_5727abb0 -> Update -> Advanced configurations -> Environment variables: set GUARDRAIL_ID=z376ixte3dot (keep GUARDRAIL_VERSION=DRAFT)."
+            ],
+            pitfalls: [
+              "Default blocked text trap: leaving 'Sorry, the model cannot answer this question.' unchanged can fail custom blocked-content messaging checks.",
+              "Standard tier trap: Standard tier requires opting into cross-Region inference, which can cause validation errors or IAM denials in single-region sandbox accounts.",
+              "PASSWORD action trap: Bedrock defaults new PII types or hurried edits to Mask; PASSWORD MUST explicitly be set to Block (while USERNAME and regex discount codes are Mask)."
+            ],
+            codeSnippet: "# Guardrail Policy Summary (ID: z376ixte3dot | Version: DRAFT)\nContent filters (Classic Tier, Input & Output = HIGH Block): HATE, INSULTS, MISCONDUCT, VIOLENCE\nWord filters (Input & Output = Block): Profanity filter ON + 'Project Meridian'\nSensitive Information Policy:\n  - Regex 'discount-code': DISC-[A-Z]{3}-\\d{4}  -> Mask (Input & Output)\n  - PII USERNAME                                -> Mask (Input & Output)\n  - PII PASSWORD                                -> Block (Input & Output)\n\n# Orchestrator Runtime Env Vars:\nGUARDRAIL_ID=z376ixte3dot\nGUARDRAIL_VERSION=DRAFT",
+            codeExplained: [
+              { part: "Classic tier", meaning: "Processes guardrails inside us-east-1 without requiring cross-Region guardrail profiles." },
+              { part: "GUARDRAIL_VERSION=DRAFT", meaning: "Orchestrator runtime points to Working draft directly, so edits saved in Working draft apply immediately without publishing a numbered version." }
+            ]
+          },
+          {
+            tag: "Challenge B: Cognito OAuth 2.0 M2M",
+            title: "2. End-to-End Machine-to-Machine JWT Authentication",
+            beforeVisual: "Public client 6rfiutp3qi1j3jrffcu7en691d has no client_secret -> 'Authentication service unavailable' ❌",
+            afterVisual: "M2M client 22gbvul90lbflb7fqj23896tjg with supplychain/read & write scopes wired across Cognito, Lambda, Runtime & Gateway ✅",
+            problemLayman: "The migrated Cognito client lacked a client secret and client_credentials grant, and both the chat handler Lambda and orchestrator runtime were missing Cognito environment variables and updated allowedClients lists.",
+            fixLayman: "Created a confidential M2M Cognito client with custom scopes (without Secrets Manager), updated allowedClients on both Orchestrator Runtime and MCP Gateway, and set all Cognito + ARN env vars cleanly without trailing spaces.",
+            analogy: "Issuing a tamper-proof corporate ID badge with a secret PIN, updating the keycard scanners at both the main lobby (Runtime) and tool vault (Gateway), and programming the receptionist (Lambda) with the exact badge number.",
+            granularSteps: [
+              "Cognito -> User pools -> supply-chain-agentcore-5727abb0 (us-east-1_eXEk9GkFF) -> Branding/Domain: verify full URL https://supply-chain-5727abb0.auth.us-east-1.amazoncognito.com.",
+              "App clients -> Create app client -> choose 'Machine-to-machine application' (name: supply-chain-m2m-client). Keep 'Automatically generate a new client secret' ON, and turn OFF 'Store secret in AWS Secrets Manager'.",
+              "On the created app client -> Login pages -> Edit managed login pages configuration: verify OAuth 2.0 grant = Client credentials, select Custom scopes 'supplychain/read' & 'supplychain/write', and remove auto-added default-m2m-resource-server-*/read.",
+              "AgentCore -> Agents -> orchestrator_runtime_5727abb0 -> Update: under Inbound Auth -> Allowed clients, replace 6rfiutp3qi1j3jrffcu7en691d with 22gbvul90lbflb7fqj23896tjg. Under Environment variables, add COGNITO_DOMAIN, COGNITO_CLIENT_ID, COGNITO_USER_POOL_ID.",
+              "AgentCore -> Resources -> Gateways -> supply-chain-gateway-5727abb0 -> Configuration -> Inbound Auth -> Edit: set Allowed clients to 22gbvul90lbflb7fqj23896tjg.",
+              "AWS Lambda -> supply-chain-chat-5727abb0 -> Configuration -> Environment variables -> Edit: set ORCHESTRATOR_RUNTIME_ARN, COGNITO_DOMAIN, COGNITO_CLIENT_ID, COGNITO_USER_POOL_ID (leave COGNITO_CLIENT_SECRET blank)."
+            ],
+            pitfalls: [
+              "COGNITO_DOMAIN URL format: Lambda runs f\"{COGNITO_DOMAIN}/oauth2/token\" — it MUST start with https:// and have NO trailing slash.",
+              "Secrets Manager toggle trap: keep it OFF so Cognito stores the secret directly; Lambda calls cognito-idp:DescribeUserPoolClient and lab IAM may block Secrets Manager.",
+              "Custom scope default trap: M2M creation auto-selects default-m2m-resource-server-*/read instead of supplychain/read and supplychain/write; you must edit Login pages afterward.",
+              "Lambda UpdateFunctionCode error: lab IAM denies modifying Python code; ignore code editor Deploy errors and only save Configuration -> Environment variables.",
+              "Trailing space debugging trick: invoke supply-chain-chat-5727abb0 Test tab with {\"resource\": \"/status\", \"httpMethod\": \"GET\"} to read logged env var keys if Check reports a missing variable."
+            ],
+            codeSnippet: "# supply-chain-chat-5727abb0 Lambda token exchange (already deployed in handler):\ntoken_url = f\"{COGNITO_DOMAIN}/oauth2/token\"\nbody = parse.urlencode({\n  \"grant_type\": \"client_credentials\",\n  \"client_id\": COGNITO_CLIENT_ID,\n  \"client_secret\": _get_client_secret(), # DescribeUserPoolClient\n  \"scope\": \"supplychain/read supplychain/write\"\n})\n\n# Required Env Vars (NO trailing spaces):\nCOGNITO_DOMAIN=https://supply-chain-5727abb0.auth.us-east-1.amazoncognito.com\nCOGNITO_CLIENT_ID=22gbvul90lbflb7fqj23896tjg\nCOGNITO_USER_POOL_ID=us-east-1_eXEk9GkFF\nORCHESTRATOR_RUNTIME_ARN=arn:aws:bedrock-agentcore:us-east-1:054582012707:runtime/orchestrator_runtime_5727abb0-LhxrEdGd03",
+            codeExplained: [
+              { part: "DescribeUserPoolClient lazy load", meaning: "Lambda fetches ClientSecret automatically from Cognito API using COGNITO_USER_POOL_ID + COGNITO_CLIENT_ID, eliminating plaintext secret env vars." },
+              { part: "Dual allowedClients update", meaning: "Both the Runtime JWT authorizer and Gateway JWT authorizer must allow the new Client ID 22gbvul90lbflb7fqj23896tjg." }
+            ]
+          },
+          {
+            tag: "Challenge C: AgentCore Gateway MCP Routing",
+            title: "3. Fix Misrouted Logistics Target & Add Quality S3 Schema Target",
+            beforeVisual: "GATEWAY_URL empty; logistics-target calls inventory-handler; quality-target does not exist ❌",
+            afterVisual: "GATEWAY_URL wired; logistics-target -> logistics-handler-5727abb0; quality-target -> quality-handler-5727abb0 + quality_tools.json ✅",
+            problemLayman: "The orchestrator couldn't discover MCP tools because GATEWAY_URL was blank, shipment queries returned inventory data due to a wrong target ARN, and quality tools were never registered.",
+            fixLayman: "Set GATEWAY_URL on orchestrator_runtime_5727abb0, repointed logistics-target to logistics-handler-5727abb0, and created quality-target using MCP Lambda ARN + S3 schema quality_tools.json + IAM Role outbound auth.",
+            analogy: "Plugging the phone switchboard URL into the dispatcher, rewiring the shipping extension from the warehouse desk to logistics, and adding a new extension for quality inspection.",
+            granularSteps: [
+              "Copy Gateway resource URL from AgentCore -> Gateways -> supply-chain-gateway-5727abb0 -> Configuration: https://supply-chain-gateway-5727abb0-j50gj1dsx7.gateway.bedrock-agentcore.us-east-1.amazonaws.com/mcp.",
+              "Set GATEWAY_URL on orchestrator_runtime_5727abb0 -> Update -> Advanced configurations -> Environment variables.",
+              "Inspect inventory-target first to verify target conventions: Protocol = MCP, Pass-through = Not passthrough, Outbound Auth = IAM roles.",
+              "Edit logistics-target: change Lambda ARN to arn:aws:lambda:us-east-1:054582012707:function:logistics-handler-5727abb0 and save.",
+              "Gateways -> Targets -> Add target: Target protocol = MCP target, Target name = quality-target, Passthrough = Do not use passthrough - default aggregated, Target type = Lambda ARN.",
+              "Lambda ARN = arn:aws:lambda:us-east-1:054582012707:function:quality-handler-5727abb0; Target schema = Define as an S3 resource -> Browse S3 to s3://agent-schema-bucket-5727abb0/schemas/quality_tools.json; Outbound Auth = IAM Role."
+            ],
+            pitfalls: [
+              "S3 location root trap: selecting only s3://agent-schema-bucket-5727abb0 without drilling down via Browse S3 into /schemas/quality_tools.json fails schema loading.",
+              "Exact target naming: Gateway target names must follow existing convention ('logistics-target' and 'quality-target').",
+              "Verify all 4 targets (inventory-target, logistics-target, supplier-target, quality-target) show Ready before clicking Check."
+            ],
+            codeSnippet: "# Gateway Configuration (supply-chain-gateway-5727abb0-j50gj1dsx7)\nGATEWAY_URL=https://supply-chain-gateway-5727abb0-j50gj1dsx7.gateway.bedrock-agentcore.us-east-1.amazonaws.com/mcp\n\n# Fixed & Created Targets:\nlogistics-target -> arn:aws:lambda:us-east-1:054582012707:function:logistics-handler-5727abb0\nquality-target   -> arn:aws:lambda:us-east-1:054582012707:function:quality-handler-5727abb0\n  Schema S3 URI  -> s3://agent-schema-bucket-5727abb0/schemas/quality_tools.json\n  Outbound Auth  -> IAM Role",
+            codeExplained: [
+              { part: "/mcp endpoint suffix", meaning: "AgentCore Gateways expose unified aggregated MCP tool discovery and invocation at the /mcp URL path." },
+              { part: "Non-passthrough MCP target", meaning: "Allows the Gateway to parse S3 JSON tool definitions and aggregate all 4 domain targets under one MCP interface." }
+            ]
+          },
+          {
+            tag: "Challenge D: Knowledge Base & A2A Specialist",
+            title: "4. OpenSearch Serverless KB + Python 3.11 Specialist Runtime",
+            beforeVisual: "No Bedrock Knowledge Base and no KB Specialist runtime; policy/manual queries cannot be delegated ❌",
+            afterVisual: "Unstructured Vector Store KB (HNPMR9UTGM, synced) + kb_specialist_runtime_5727abb0 (Python 3.11, Nova Lite) connected via A2A ✅",
+            problemLayman: "The orchestrator delegates documentation queries via A2A to a specialist agent, but neither the OpenSearch-backed Knowledge Base nor the specialist runtime existed yet.",
+            fixLayman: "Inspected OpenSearch index fields, created an Unstructured Vector Store KB (HNPMR9UTGM) and synced S3 docs, deployed kb_specialist_runtime_5727abb0 with Python 3.11 and existing Cognito JWT auth, and set KB_SPECIALIST_RUNTIME_ARN on the orchestrator.",
+            analogy: "Setting up the reference library shelves with the exact catalog labels OpenSearch already expects, hiring a dedicated Nova Lite research librarian, and giving the orchestrator the librarian's direct line.",
+            granularSteps: [
+              "Open OpenSearch Service -> Serverless -> Collections -> kb-collection (eyvg3kwhjmaur3pumml9) -> Indexes -> bedrock-knowledge-base-index to verify exact schema fields: vector = 'bedrock-kb-vector' (faiss, FP32, 1024 dims), text = 'AMAZON_BEDROCK_TEXT_CHUNK', metadata = 'AMAZON_BEDROCK_METADATA'.",
+              "Bedrock -> Knowledge bases -> click dropdown arrow (v) next to 'Create Managed KB' -> Self-managed KB -> 'Unstructured Vector Store KB'.",
+              "Configure KB: IAM Role = KnowledgeBaseRole-5727abb0, Data source = s3://supply-chain-knowledge-5727abb0, Embeddings = Titan Text Embeddings V2 (amazon.titan-embed-text-v2:0), Vector store = Use an existing vector store (OpenSearch Serverless Collection ARN + index bedrock-knowledge-base-index + 3 exact field names).",
+              "Create KB (ID: HNPMR9UTGM), select the S3 data source, and click Sync (wait for completion).",
+              "AgentCore -> Agents -> More (v) -> Create runtime agent: Name = kb_specialist_runtime_5727abb0, S3 URI = s3://agent-schema-bucket-5727abb0/agent_code/kb_specialist_agent.zip, Language runtime = Python 3.11 (change from Python 3.14!), Entry point = main.py, Role = KBSpecialistRuntimeRole-5727abb0.",
+              "Inbound Auth: HTTP + JWT -> switch to 'Use existing Identity provider configurations' (Discovery URL + Allowed clients 22gbvul90lbflb7fqj23896tjg). Env vars: MODEL_ID=amazon.nova-lite-v1:0, KNOWLEDGE_BASE_ID=HNPMR9UTGM.",
+              "Copy KB Specialist ARN (arn:aws:bedrock-agentcore:us-east-1:054582012707:runtime/kb_specialist_runtime_5727abb0-dvYf5O9Y4U) and set KB_SPECIALIST_RUNTIME_ARN on orchestrator_runtime_5727abb0."
+            ],
+            pitfalls: [
+              "Create Managed KB trap: clicking the primary 'Create Managed KB' button creates an AWS-managed KB that won't let you attach the existing OpenSearch Serverless collection; you MUST use the dropdown arrow -> Unstructured Vector Store KB.",
+              "Vector field name trap: the index uses custom name 'bedrock-kb-vector' rather than Bedrock's default 'bedrock-knowledge-base-default-vector'.",
+              "Runtime language default trap: the Create runtime form defaults to Python 3.14 — change it to Python 3.11.",
+              "Inbound Auth default trap: the form defaults to 'Quick create configurations with Cognito' — switch to 'Use existing Identity provider configurations' and enter the existing Discovery URL & Client ID.",
+              "Sync trap: creating the KB does not automatically index the S3 documents until you manually click Sync on the data source."
+            ],
+            codeSnippet: "# Knowledge Base (ID: HNPMR9UTGM)\nCollection ARN: arn:aws:aoss:us-east-1:054582012707:collection/eyvg3kwhjmaur3pumml9\nIndex: bedrock-knowledge-base-index\nFields: vector=bedrock-kb-vector | text=AMAZON_BEDROCK_TEXT_CHUNK | metadata=AMAZON_BEDROCK_METADATA\n\n# KB Specialist Runtime (kb_specialist_runtime_5727abb0-dvYf5O9Y4U)\nCode: s3://agent-schema-bucket-5727abb0/agent_code/kb_specialist_agent.zip (Python 3.11, main.py)\nEnv: MODEL_ID=amazon.nova-lite-v1:0 | KNOWLEDGE_BASE_ID=HNPMR9UTGM\n\n# Orchestrator Connection:\nKB_SPECIALIST_RUNTIME_ARN=arn:aws:bedrock-agentcore:us-east-1:054582012707:runtime/kb_specialist_runtime_5727abb0-dvYf5O9Y4U",
+            codeExplained: [
+              { part: "Unstructured Vector Store KB", meaning: "Self-managed KB mode required when connecting an existing pre-indexed OpenSearch Serverless vector store." },
+              { part: "kb_specialist_runtime naming rule", meaning: "Runtime name must contain kb, specialist, or knowledge for service/grader discovery." }
+            ]
+          },
+          {
+            tag: "Challenge E: AgentCore Memory Persistence",
+            title: "5. Multi-Strategy Long-Term Memory & Custom Namespaces",
+            beforeVisual: "No MEMORY_ID; UI Memory badge OFF; agent treats each session independently and forgets Alex's preference ❌",
+            afterVisual: "Memory supply_chain_memory_5727abb0-CxDqmMExRc with 3 custom namespaces active; cross-session preference recalled ✅",
+            problemLayman: "The orchestrator code already had AgentCoreMemorySessionManager hooks expecting 3 specific namespace patterns, but no AgentCore Memory resource or MEMORY_ID existed.",
+            fixLayman: "Created AgentCore Memory with 30-day raw event expiry and 3 built-in strategies edited to exact supplychain/... namespaces, attached MEMORY_ID to orchestrator_runtime_5727abb0, waited for UI Memory badge Active, sent a preference message in a new session, and waited 60s for async extraction.",
+            analogy: "Giving the assistant 3 labeled notebooks (Facts, Preferences, Session Summaries), turning on the recorder before speaking, and waiting 60 seconds for the secretary to file the notes.",
+            granularSteps: [
+              "AgentCore -> Resources -> Memory -> Create memory: Name = supply_chain_memory_5727abb0, Short-term raw event expiration = 30 days.",
+              "Add 3 Built-in strategies (Summary, Semantic, User preference), then select EACH strategy and click Edit to set its exact Namespace template (no leading /, no trailing spaces):",
+              "  - Semantic: supplychain/user/{actorId}/semantic",
+              "  - User preference: supplychain/user/{actorId}/preferences",
+              "  - Summarization: supplychain/user/{actorId}/session/{sessionId}/summary",
+              "Wait for Memory status Active and copy Memory ID: supply_chain_memory_5727abb0-CxDqmMExRc.",
+              "Set MEMORY_ID = supply_chain_memory_5727abb0-CxDqmMExRc (ID, not ARN) on orchestrator_runtime_5727abb0 and wait for DEFAULT endpoint Active.",
+              "Open https://d2j96a2qetmo0f.cloudfront.net, wait ~60s and refresh until the bottom-left Memory badge turns green Active.",
+              "Click '+ New', send 'My name is Alex and I prefer detailed reports', wait 60-75s for async memory extraction, then verify recall in another '+ New' session before clicking Check."
+            ],
+            pitfalls: [
+              "Built-in namespace trap: AWS assigns default namespaces when adding built-in strategies — you MUST edit all 3 strategies to match the exact supplychain/user/{actorId}/... strings.",
+              "Memory OFF badge race condition: if you send the chat message while the CloudFront UI still shows Memory: OFF (because the runtime update or Lambda 60s cache hasn't refreshed), nothing is saved to Memory and Check fails with 'The memory resource has no stored records'.",
+              "Async extraction delay: memory extraction takes 30-60 seconds after the chat turn; wait a full 60-75s before validating."
+            ],
+            codeSnippet: "# Memory ID (used in orchestrator env var MEMORY_ID):\nsupply_chain_memory_5727abb0-CxDqmMExRc\n\n# 3 Strategy Namespace Templates (exact character count, no leading '/', no trailing space):\nSemantic:        supplychain/user/{actorId}/semantic\nUser preference: supplychain/user/{actorId}/preferences\nSummarization:   supplychain/user/{actorId}/session/{sessionId}/summary",
+            codeExplained: [
+              { part: "{actorId} & {sessionId}", meaning: "Dynamic template placeholders filled by AgentCoreMemorySessionManager to isolate long-term facts/preferences per user and summaries per session." },
+              { part: "MEMORY_ID vs Memory ARN", meaning: "Both AgentCore SDK and /status get_memory(memoryId=...) require the short Memory ID rather than the full ARN." }
+            ]
+          },
+          {
+            tag: "Challenge F: VPC PrivateLink Networking",
+            title: "6. 4 PrivateLink Interface Endpoints & Both Runtimes in VPC Mode",
+            beforeVisual: "Both runtimes Public; AgentCore Gateway, data plane, Bedrock Runtime, and Logs traverse public internet ❌",
+            afterVisual: "4 PrivateLink Interface Endpoints (Private DNS ON) + both runtimes in VPC private subnets (VPC badge Active) ✅",
+            problemLayman: "Both orchestrator and KB specialist runtimes ran with Public network access, sending AWS service calls over the public internet instead of private AWS PrivateLink endpoints.",
+            fixLayman: "Created 4 VPC Interface Endpoints with Private DNS enabled across private subnets using the shared security group, then migrated both orchestrator_runtime_5727abb0 and kb_specialist_runtime_5727abb0 from Public to VPC mode.",
+            analogy: "Closing the public street entrances to both agent offices and connecting them via private underground PrivateLink tunnels (while keeping a guarded NAT gate for external Cognito calls).",
+            granularSteps: [
+              "Verify VPC -> Endpoints already has S3 Gateway endpoint (com.amazonaws.us-east-1.s3) in vpc-0fc6847231de4ae4c.",
+              "Create 4 AWS services Interface Endpoints in vpc-0fc6847231de4ae4c, Subnets = subnet-08b322d9de2b6c832 & subnet-0f2f60747ff5f86fe, Security group = sg-018fe68ff7b6545ca, Enable DNS name (Private DNS) = Checked:",
+              "  1. com.amazonaws.us-east-1.bedrock-agentcore.gateway (AgentCore Gateway)",
+              "  2. com.amazonaws.us-east-1.bedrock-agentcore (AgentCore Data Plane)",
+              "  3. com.amazonaws.us-east-1.bedrock-runtime (Amazon Bedrock Runtime)",
+              "  4. com.amazonaws.us-east-1.logs (Amazon CloudWatch Logs)",
+              "Wait for all 4 Interface Endpoints to reach Available status.",
+              "Update BOTH runtimes (orchestrator_runtime_5727abb0 AND kb_specialist_runtime_5727abb0) -> Advanced configurations -> Security -> select VPC -> vpc-0fc6847231de4ae4c, both private subnets, sg-018fe68ff7b6545ca (preserving all env vars).",
+              "Wait several minutes for ENI provisioning and both DEFAULT endpoints to return to Active, verify VPC badge turns green Active in CloudFront UI, and test Gateway + KB queries."
+            ],
+            pitfalls: [
+              "Both runtimes required: switching only orchestrator_runtime_5727abb0 fails Check — kb_specialist_runtime_5727abb0 must also move to VPC mode.",
+              "Private DNS checkbox: must be enabled on all 4 interface endpoints so SDK calls to standard regional hostnames resolve transparently to private VPC IPs.",
+              "Same security group: assign sg-018fe68ff7b6545ca (which permits inbound HTTPS 443 from VPC CIDR) to BOTH the 4 interface endpoints and the 2 agent runtimes.",
+              "Cognito without VPC endpoint: Cognito does not use a PrivateLink endpoint here and routes securely via the pre-provisioned private-subnet NAT Gateway."
+            ],
+            codeSnippet: "# VPC & Network Config:\nVPC:            vpc-0fc6847231de4ae4c\nPrivateSubnets: subnet-08b322d9de2b6c832, subnet-0f2f60747ff5f86fe\nSecurityGroup:  sg-018fe68ff7b6545ca (Inbound HTTPS 443 from VPC CIDR)\n\n# 4 Interface Endpoints (Private DNS = Enabled):\n- com.amazonaws.us-east-1.bedrock-agentcore.gateway\n- com.amazonaws.us-east-1.bedrock-agentcore\n- com.amazonaws.us-east-1.bedrock-runtime\n- com.amazonaws.us-east-1.logs\n# Existing Gateway Endpoint: com.amazonaws.us-east-1.s3\n# Outbound non-endpoint traffic (e.g. Cognito): NAT Gateway",
+            codeExplained: [
+              { part: "Private DNS Enabled", meaning: "Creates private Route 53 hosted zones mapping regional AWS endpoints (bedrock-runtime.us-east-1.amazonaws.com, etc.) to the ENI private IPs without changing agent code." },
+              { part: "bedrock-agentcore vs bedrock-agentcore.gateway", meaning: "Separate interface endpoints exist for the AgentCore data plane (runtime/memory/A2A) and the MCP Gateway plane." }
+            ]
+          }
+        ],
+        flashcards: [
+          { q: "Why switch Bedrock Guardrails Content filters tier from Standard to Classic in single-region environments?", a: "Standard tier requires opting into cross-Region inference (which routes guardrail inference across US regions and requires cross-Region profile permissions). Classic tier runs strictly inside the local region (us-east-1) with standard single-region IAM permissions." },
+          { q: "Why did the Cognito M2M client work without setting COGNITO_CLIENT_SECRET in the Lambda environment variables?", a: "The supply-chain-chat Lambda lazily calls cognito-idp:DescribeUserPoolClient using COGNITO_USER_POOL_ID and COGNITO_CLIENT_ID to retrieve the ClientSecret at runtime. Turning off Secrets Manager integration avoided unnecessary secret-creation IAM errors." },
+          { q: "Why must COGNITO_DOMAIN include https:// with no trailing slash?", a: "The Chat Handler Lambda builds token_url = f'{COGNITO_DOMAIN}/oauth2/token' and passes it directly to urllib.request.Request(). Missing the scheme or adding a trailing slash produces a malformed URL and causes Authentication service unavailable errors." },
+          { q: "Why could we not create the Bedrock Knowledge Base via the primary 'Create Managed KB' button?", a: "Managed KBs manage their own vector pipeline and do not allow attaching an existing pre-populated OpenSearch Serverless collection and custom vector index (bedrock-knowledge-base-index with field bedrock-kb-vector). The dropdown -> Unstructured Vector Store KB option is required." },
+          { q: "Why did AgentCore Memory initially show no stored records even after sending a preference chat message?", a: "Updating orchestrator_runtime_5727abb0 with MEMORY_ID asynchronously updates its DEFAULT endpoint, and the Chat Lambda caches /status for 60 seconds. Sending a message while the UI Memory badge was still OFF meant the older runtime version processed the turn without Memory." },
+          { q: "Which services use PrivateLink Interface Endpoints vs S3 Gateway Endpoint vs NAT Gateway in Challenge F?", a: "AgentCore Gateway, AgentCore data plane, Bedrock Runtime, and CloudWatch Logs use Interface Endpoints (with Private DNS + sg-018fe68ff7b6545ca); Amazon S3 uses a pre-existing Gateway Endpoint; services without VPC endpoints (like Amazon Cognito) route out via the NAT Gateway." }
         ]
       }
     ];
@@ -638,7 +885,7 @@
         MC_LABS.forEach((mc, i) => {
           const opt = document.createElement('option');
           opt.value = i;
-          opt.textContent = `${mc.title}`;
+          opt.textContent = `${mc.number}. ${mc.title}`;
           selector.appendChild(opt);
         });
         selector.value = currentMcIdx;
@@ -774,7 +1021,9 @@
           <div class="font-mono text-xs p-3 rounded-lg border overflow-x-auto whitespace-pre-wrap" style="background-color: var(--content-bg); border-color: var(--border); color: var(--text-main);">${isB ? f.beforeVisual : f.afterVisual}</div>
           <p class="text-xs" style="color: var(--text-main);"><strong>${isB ? 'Problem:' : 'Solution:'}</strong> ${isB ? f.problemLayman : f.fixLayman}</p>
           <p class="text-xs" style="color: var(--text-muted);"><strong>Analogy:</strong> ${f.analogy}</p>
-          ${f.codeSnippet ? `<details class="pt-1"><summary class="text-xs font-semibold cursor-pointer" style="color: var(--primary);">Code Snippet &amp; Breakdown</summary><pre class="font-mono text-xs p-3 mt-2 rounded-lg border overflow-x-auto" style="background-color: var(--content-bg); border-color: var(--border); color: var(--text-main);">${esc(f.codeSnippet)}</pre><ul class="text-xs space-y-1 mt-2 pl-4 list-disc" style="color: var(--text-muted);">${ex}</ul></details>` : ''}
+          ${(f.granularSteps && f.granularSteps.length) ? `<details open class="pt-1 border rounded-lg p-3" style="background-color: var(--content-bg); border-color: var(--border);"><summary class="text-xs font-semibold cursor-pointer" style="color: var(--accent);">Granular Console Steps &amp; Exact Configuration</summary><ol class="text-xs space-y-1.5 mt-2 pl-4 list-decimal leading-relaxed" style="color: var(--text-main);">${f.granularSteps.map(step => `<li>${esc(step)}</li>`).join('')}</ol></details>` : ''}
+          ${(f.pitfalls && f.pitfalls.length) ? `<details class="pt-1 border rounded-lg p-3" style="background-color: var(--content-bg); border-color: var(--border);"><summary class="text-xs font-semibold cursor-pointer" style="color: var(--primary);">Key Pitfalls &amp; Troubleshooting Notes</summary><ul class="text-xs space-y-1.5 mt-2 pl-4 list-disc leading-relaxed" style="color: var(--text-muted);">${f.pitfalls.map(p => `<li>${esc(p)}</li>`).join('')}</ul></details>` : ''}
+          ${f.codeSnippet ? `<details class="pt-1"><summary class="text-xs font-semibold cursor-pointer" style="color: var(--primary);">Code Snippet, IDs &amp; Breakdown</summary><pre class="font-mono text-xs p-3 mt-2 rounded-lg border overflow-x-auto" style="background-color: var(--content-bg); border-color: var(--border); color: var(--text-main);">${esc(f.codeSnippet)}</pre><ul class="text-xs space-y-1 mt-2 pl-4 list-disc" style="color: var(--text-muted);">${ex}</ul></details>` : ''}
         </div>`;
       }).join('');
 
