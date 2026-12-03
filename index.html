@@ -85,6 +85,10 @@
     .node-active .node-rect { stroke: var(--primary); stroke-width: 2.5; }
     .node-target .node-rect { animation: nodePulse 1.4s ease-in-out infinite; }
     .packet-dot { fill: var(--primary); stroke: var(--primary-fg); stroke-width: 2; transition: cx 0.6s cubic-bezier(0.22,1,0.36,1), cy 0.6s cubic-bezier(0.22,1,0.36,1); }
+    details.sec-card > summary { list-style: none; cursor: pointer; user-select: none; }
+    details.sec-card > summary::-webkit-details-marker { display: none; }
+    details.sec-card > summary .sec-chevron { display: inline-block; transition: transform 0.15s ease; }
+    details.sec-card[open] > summary .sec-chevron { transform: rotate(90deg); }
   </style>
 </head>
 <body class="antialiased p-4 md:p-6 min-h-screen">
@@ -162,34 +166,45 @@
       <div id="lab-services" class="flex flex-wrap gap-1.5 pt-1 text-xs"></div>
     </div>
 
-    <!-- Navigation Tabs -->
-    <div class="flex flex-wrap gap-2">
-      <button data-tab="flow" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all" style="background-color: var(--primary); color: var(--primary-fg);">1. Architecture Flow &amp; Simulation</button>
-      <button data-tab="fixes" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-all" style="background-color: var(--card-bg); color: var(--text-muted); border-color: var(--border);">2. Core Scenarios &amp; Fixes (Broken vs Fixed)</button>
-      <button data-tab="explain" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-all" style="background-color: var(--card-bg); color: var(--text-muted); border-color: var(--border);">3. Interview Pitch &amp; Flashcards</button>
-      <button data-tab="runbook" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-all" style="background-color: var(--card-bg); color: var(--text-muted); border-color: var(--border);">4. Step-by-Step Guide (A → F)</button>
+    <!-- Navigation Tabs + Global Expand/Collapse Toolbar -->
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap gap-2">
+        <button data-tab="flow" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all" style="background-color: var(--primary); color: var(--primary-fg);">1. Architecture Flow &amp; Simulation</button>
+        <button data-tab="fixes" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-all" style="background-color: var(--card-bg); color: var(--text-muted); border-color: var(--border);">2. Core Scenarios &amp; Fixes (Broken vs Fixed)</button>
+        <button data-tab="explain" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-all" style="background-color: var(--card-bg); color: var(--text-muted); border-color: var(--border);">3. Interview Pitch &amp; Flashcards</button>
+        <button data-tab="runbook" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-all" style="background-color: var(--card-bg); color: var(--text-muted); border-color: var(--border);">4. Step-by-Step Guide (A → F)</button>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="expand-all-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border hover:opacity-85 transition-all" style="background-color: var(--secondary); color: var(--secondary-fg); border-color: var(--border);" title="Expand all sections and sub-panels">📂 Expand All</button>
+        <button id="collapse-all-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border hover:opacity-85 transition-all" style="background-color: var(--secondary); color: var(--secondary-fg); border-color: var(--border);" title="Collapse all sections and sub-panels">📁 Collapse All</button>
+      </div>
     </div>
 
     <!-- Panel 1: Architecture Flow -->
     <section id="panel-flow" class="border rounded-xl p-5 space-y-4" style="background-color: var(--card-bg); border-color: var(--border);">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 class="text-sm font-semibold" style="color: var(--text-main);">End-to-End System Pipeline Trace</h2>
-          <p class="text-xs" style="color: var(--text-muted);">Step-by-step interactive visual data path</p>
-        </div>
-        <div class="flex gap-2">
-          <button id="play-btn" class="px-3 py-1 rounded-lg text-xs font-semibold" style="background-color: var(--primary); color: var(--primary-fg);">Play</button>
-          <button id="prev-btn" class="px-3 py-1 rounded-lg text-xs font-semibold border" style="background-color: var(--secondary); color: var(--secondary-fg); border-color: var(--border);">Prev</button>
-          <button id="next-btn" class="px-3 py-1 rounded-lg text-xs font-semibold border" style="background-color: var(--secondary); color: var(--secondary-fg); border-color: var(--border);">Next</button>
-        </div>
-      </div>
+      <details open class="sec-card space-y-4" data-sec-id="flow-main">
+        <summary class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="sec-chevron text-xs" style="color: var(--text-muted);">▶</span>
+            <div>
+              <h2 class="text-sm font-semibold" style="color: var(--text-main);">End-to-End System Pipeline Trace</h2>
+              <p class="text-xs" style="color: var(--text-muted);">Step-by-step interactive visual data path</p>
+            </div>
+          </div>
+          <div class="flex gap-2" onclick="event.preventDefault(); event.stopPropagation();">
+            <button id="play-btn" class="px-3 py-1 rounded-lg text-xs font-semibold" style="background-color: var(--primary); color: var(--primary-fg);">Play</button>
+            <button id="prev-btn" class="px-3 py-1 rounded-lg text-xs font-semibold border" style="background-color: var(--secondary); color: var(--secondary-fg); border-color: var(--border);">Prev</button>
+            <button id="next-btn" class="px-3 py-1 rounded-lg text-xs font-semibold border" style="background-color: var(--secondary); color: var(--secondary-fg); border-color: var(--border);">Next</button>
+          </div>
+        </summary>
 
-      <div class="border rounded-xl p-3 overflow-hidden" style="background-color: var(--content-bg); border-color: var(--border);">
-        <svg id="arch-svg" viewBox="0 0 650 285" class="w-full h-auto block"></svg>
-      </div>
+        <div class="border rounded-xl p-3 overflow-hidden" style="background-color: var(--content-bg); border-color: var(--border);">
+          <svg id="arch-svg" viewBox="0 0 650 285" class="w-full h-auto block"></svg>
+        </div>
 
-      <div id="step-pills" class="flex flex-wrap gap-1.5"></div>
-      <div id="step-box" class="border-l-4 rounded-lg p-3.5 space-y-1" style="background-color: var(--content-bg); border-color: var(--primary);"></div>
+        <div id="step-pills" class="flex flex-wrap gap-1.5"></div>
+        <div id="step-box" class="border-l-4 rounded-lg p-3.5 space-y-1" style="background-color: var(--content-bg); border-color: var(--primary);"></div>
+      </details>
     </section>
 
     <!-- Panel 2: Fixes -->
@@ -1115,6 +1130,20 @@
       renderFlow(); 
     };
 
+    const sectionOpenState = {};
+
+    function isSectionOpen(secId, defaultOpen = false) {
+      return secId in sectionOpenState ? sectionOpenState[secId] : defaultOpen;
+    }
+
+    function bindCollapsibleSections(container) {
+      container.querySelectorAll('details[data-sec-id]').forEach(d => {
+        d.ontoggle = () => {
+          sectionOpenState[d.dataset.secId] = d.open;
+        };
+      });
+    }
+
     function renderFixes() {
       const item = getCurrentLab();
       const wrap = document.getElementById('panel-fixes');
@@ -1124,32 +1153,42 @@
       const previewsForLab = CONSOLE_MOCKUPS[item.id] || {};
       wrap.innerHTML = item.diyFixes.map((f, i) => {
         const key = `${activeTrack}-${i}`;
+        const secCard = `fix-card-${item.id}-${i}`;
         const mode = fixState[key] || 'fixed';
         const isB = mode === 'broken';
         const ex = (f.codeExplained || []).map(entry => `<li><code>${esc(entry.part)}</code> — ${esc(entry.meaning)}</li>`).join('');
         const chMatch = String(f.tag || '').match(/Challenge ([A-F])\b/);
         const screens = previewsForLab[f.tag] || (chMatch && previewsForLab[chMatch[1]]) || (previewsForLab.default ? [previewsForLab.default[i]].filter(Boolean) : []);
-        return `<div class="border rounded-xl p-4 space-y-2.5" style="background-color: var(--card-bg); border-color: var(--border);">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="text-xs px-2.5 py-0.5 rounded-full border font-semibold" style="background-color: var(--secondary); color: var(--secondary-fg); border-color: var(--border);">${f.tag}</span>
-              <h3 class="text-sm font-semibold mt-1" style="color: var(--text-main);">${f.title}</h3>
+        return `<details ${isSectionOpen(secCard, i === 0) ? 'open' : ''} data-sec-id="${secCard}" class="sec-card border rounded-xl p-4" style="background-color: var(--card-bg); border-color: var(--border);">
+          <summary class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-start gap-2">
+              <span class="sec-chevron text-xs mt-1" style="color: var(--text-muted);">▶</span>
+              <div>
+                <span class="text-xs px-2.5 py-0.5 rounded-full border font-semibold" style="background-color: var(--secondary); color: var(--secondary-fg); border-color: var(--border);">${f.tag}</span>
+                <h3 class="text-sm font-semibold mt-1" style="color: var(--text-main);">${f.title}</h3>
+              </div>
             </div>
-            <div class="inline-flex border rounded-lg overflow-hidden text-xs" style="border-color: var(--border);">
-              <button data-fi="${key}" data-m="broken" class="px-2.5 py-1 font-semibold" style="${isB ? 'background-color: var(--primary); color: var(--primary-fg);' : 'background-color: transparent; color: var(--text-muted);'}">Broken ❌</button>
-              <button data-fi="${key}" data-m="fixed" class="px-2.5 py-1 font-semibold" style="${!isB ? 'background-color: var(--primary); color: var(--primary-fg);' : 'background-color: transparent; color: var(--text-muted);'}">Fixed ✅</button>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded border" style="background-color: var(--content-bg); color: var(--text-muted); border-color: var(--border);">${isB ? 'Viewing: Broken ❌' : 'Viewing: Fixed ✅'}</span>
+          </summary>
+          <div class="space-y-2.5 mt-3 pt-3 border-t" style="border-color: var(--border);">
+            <div class="flex justify-end">
+              <div class="inline-flex border rounded-lg overflow-hidden text-xs" style="border-color: var(--border);">
+                <button data-fi="${key}" data-m="broken" class="px-2.5 py-1 font-semibold" style="${isB ? 'background-color: var(--primary); color: var(--primary-fg);' : 'background-color: transparent; color: var(--text-muted);'}">Broken ❌</button>
+                <button data-fi="${key}" data-m="fixed" class="px-2.5 py-1 font-semibold" style="${!isB ? 'background-color: var(--primary); color: var(--primary-fg);' : 'background-color: transparent; color: var(--text-muted);'}">Fixed ✅</button>
+              </div>
             </div>
+            <div class="font-mono text-xs p-3 rounded-lg border overflow-x-auto whitespace-pre-wrap" style="background-color: var(--content-bg); border-color: var(--border); color: var(--text-main);">${isB ? f.beforeVisual : f.afterVisual}</div>
+            <p class="text-xs" style="color: var(--text-main);"><strong>${isB ? 'Problem:' : 'Solution:'}</strong> ${isB ? f.problemLayman : f.fixLayman}</p>
+            <p class="text-xs" style="color: var(--text-muted);"><strong>Analogy:</strong> ${f.analogy}</p>
+            ${(f.granularSteps && f.granularSteps.length) ? `<details ${isSectionOpen(`${secCard}-steps`, true) ? 'open' : ''} data-sec-id="${secCard}-steps" class="sec-card pt-1 border rounded-lg p-3" style="background-color: var(--content-bg); border-color: var(--border);"><summary class="text-xs font-semibold flex items-center gap-1.5" style="color: var(--accent);"><span class="sec-chevron text-[10px]">▶</span> Granular Console Steps &amp; Exact Configuration (${f.granularSteps.length})</summary><ol class="text-xs space-y-1.5 mt-2 pl-4 list-decimal leading-relaxed" style="color: var(--text-main);">${f.granularSteps.map(step => `<li>${esc(step)}</li>`).join('')}</ol></details>` : ''}
+            ${(f.pitfalls && f.pitfalls.length) ? `<details ${isSectionOpen(`${secCard}-pitfalls`, false) ? 'open' : ''} data-sec-id="${secCard}-pitfalls" class="sec-card pt-1 border rounded-lg p-3" style="background-color: var(--content-bg); border-color: var(--border);"><summary class="text-xs font-semibold flex items-center gap-1.5" style="color: var(--primary);"><span class="sec-chevron text-[10px]">▶</span> Key Pitfalls &amp; Troubleshooting Notes (${f.pitfalls.length})</summary><ul class="text-xs space-y-1.5 mt-2 pl-4 list-disc leading-relaxed" style="color: var(--text-muted);">${f.pitfalls.map(p => `<li>${esc(p)}</li>`).join('')}</ul></details>` : ''}
+            ${screens.length ? `<details ${isSectionOpen(`${secCard}-screens`, false) ? 'open' : ''} data-sec-id="${secCard}-screens" class="sec-card pt-1 border rounded-lg p-3" style="background-color: var(--content-bg); border-color: var(--border);"><summary class="text-xs font-semibold flex items-center gap-1.5" style="color: var(--accent);"><span class="sec-chevron text-[10px]">▶</span> 🖥️ AWS Console Visual Preview (${screens.length} ${screens.length === 1 ? 'Screen' : 'Screens'})</summary><div class="mt-2.5">${renderConsoleGallery(`fix-${key}`, screens)}</div></details>` : ''}
+            ${f.codeSnippet ? `<details ${isSectionOpen(`${secCard}-code`, false) ? 'open' : ''} data-sec-id="${secCard}-code" class="sec-card pt-1 border rounded-lg p-3" style="background-color: var(--content-bg); border-color: var(--border);"><summary class="text-xs font-semibold flex items-center gap-1.5" style="color: var(--primary);"><span class="sec-chevron text-[10px]">▶</span> Code Snippet, IDs &amp; Breakdown</summary><pre class="font-mono text-xs p-3 mt-2 rounded-lg border overflow-x-auto" style="background-color: var(--card-bg); border-color: var(--border); color: var(--text-main);">${esc(f.codeSnippet)}</pre><ul class="text-xs space-y-1 mt-2 pl-4 list-disc" style="color: var(--text-muted);">${ex}</ul></details>` : ''}
           </div>
-          <div class="font-mono text-xs p-3 rounded-lg border overflow-x-auto whitespace-pre-wrap" style="background-color: var(--content-bg); border-color: var(--border); color: var(--text-main);">${isB ? f.beforeVisual : f.afterVisual}</div>
-          <p class="text-xs" style="color: var(--text-main);"><strong>${isB ? 'Problem:' : 'Solution:'}</strong> ${isB ? f.problemLayman : f.fixLayman}</p>
-          <p class="text-xs" style="color: var(--text-muted);"><strong>Analogy:</strong> ${f.analogy}</p>
-          ${(f.granularSteps && f.granularSteps.length) ? `<details open class="pt-1 border rounded-lg p-3" style="background-color: var(--content-bg); border-color: var(--border);"><summary class="text-xs font-semibold cursor-pointer" style="color: var(--accent);">Granular Console Steps &amp; Exact Configuration</summary><ol class="text-xs space-y-1.5 mt-2 pl-4 list-decimal leading-relaxed" style="color: var(--text-main);">${f.granularSteps.map(step => `<li>${esc(step)}</li>`).join('')}</ol></details>` : ''}
-          ${(f.pitfalls && f.pitfalls.length) ? `<details class="pt-1 border rounded-lg p-3" style="background-color: var(--content-bg); border-color: var(--border);"><summary class="text-xs font-semibold cursor-pointer" style="color: var(--primary);">Key Pitfalls &amp; Troubleshooting Notes</summary><ul class="text-xs space-y-1.5 mt-2 pl-4 list-disc leading-relaxed" style="color: var(--text-muted);">${f.pitfalls.map(p => `<li>${esc(p)}</li>`).join('')}</ul></details>` : ''}
-          ${screens.length ? `<details class="pt-1 border rounded-lg p-3" style="background-color: var(--content-bg); border-color: var(--border);"><summary class="text-xs font-semibold cursor-pointer" style="color: var(--accent);">🖥️ AWS Console Visual Preview (${screens.length} ${screens.length === 1 ? 'Screen' : 'Screens'})</summary><div class="mt-2.5">${renderConsoleGallery(`fix-${key}`, screens)}</div></details>` : ''}
-          ${f.codeSnippet ? `<details class="pt-1"><summary class="text-xs font-semibold cursor-pointer" style="color: var(--primary);">Code Snippet, IDs &amp; Breakdown</summary><pre class="font-mono text-xs p-3 mt-2 rounded-lg border overflow-x-auto" style="background-color: var(--content-bg); border-color: var(--border); color: var(--text-main);">${esc(f.codeSnippet)}</pre><ul class="text-xs space-y-1 mt-2 pl-4 list-disc" style="color: var(--text-muted);">${ex}</ul></details>` : ''}
-        </div>`;
+        </details>`;
       }).join('');
 
+      bindCollapsibleSections(wrap);
       bindConsoleGalleries(wrap);
       wrap.querySelectorAll('[data-fi]').forEach(b => b.onclick = () => { 
         fixState[b.dataset.fi] = b.dataset.m; 
@@ -1163,25 +1202,25 @@
       if (!item) return;
 
       wrap.innerHTML = `
-        <div class="border rounded-xl p-4 space-y-2" style="background-color: var(--card-bg); border-color: var(--border);">
-          <h2 class="text-sm font-semibold flex items-center gap-2" style="color: var(--text-main);"><span>💡</span> Big-Picture Layman Analogy</h2>
-          <p class="text-xs leading-relaxed" style="color: var(--text-main);">${item.bigPictureAnalogy || ''}</p>
-        </div>
-        <div class="border rounded-xl p-4 space-y-2" style="background-color: var(--card-bg); border-color: var(--border);">
-          <h2 class="text-sm font-semibold flex items-center gap-2" style="color: var(--text-main);"><span>⏱️</span> 30-Second Interview Elevator Pitch</h2>
-          <p class="text-xs leading-relaxed" style="color: var(--text-main);">${item.elevatorPitch30s || ''}</p>
-        </div>
-        <div class="border rounded-xl p-4 space-y-2" style="background-color: var(--card-bg); border-color: var(--border);">
-          <h2 class="text-sm font-semibold flex items-center gap-2" style="color: var(--text-main);"><span>🎴</span> Technical Flashcards (Click Card to Reveal)</h2>
-          <div class="space-y-2">
-            ${(item.flashcards || []).map(c => `<div class="fc border rounded-lg p-3 cursor-pointer transition-colors" style="background-color: var(--content-bg); border-color: var(--border);">
-              <div class="text-xs font-semibold" style="color: var(--text-main);">${c.q}</div>
-              <div class="fc-a hidden text-xs mt-2 pt-2 border-t leading-relaxed" style="color: var(--text-muted); border-color: var(--border);">${c.a}</div>
-            </div>`).join('')}
+        <details ${isSectionOpen(`exp-analogy-${item.id}`, true) ? 'open' : ''} data-sec-id="exp-analogy-${item.id}" class="sec-card border rounded-xl p-4 space-y-2" style="background-color: var(--card-bg); border-color: var(--border);">
+          <summary class="text-sm font-semibold flex items-center gap-2" style="color: var(--text-main);"><span class="sec-chevron text-xs" style="color: var(--text-muted);">▶</span><span>💡</span> Big-Picture Layman Analogy</summary>
+          <p class="text-xs leading-relaxed pt-1" style="color: var(--text-main);">${item.bigPictureAnalogy || ''}</p>
+        </details>
+        <details ${isSectionOpen(`exp-pitch-${item.id}`, true) ? 'open' : ''} data-sec-id="exp-pitch-${item.id}" class="sec-card border rounded-xl p-4 space-y-2" style="background-color: var(--card-bg); border-color: var(--border);">
+          <summary class="text-sm font-semibold flex items-center gap-2" style="color: var(--text-main);"><span class="sec-chevron text-xs" style="color: var(--text-muted);">▶</span><span>⏱️</span> 30-Second Interview Elevator Pitch</summary>
+          <p class="text-xs leading-relaxed pt-1" style="color: var(--text-main);">${item.elevatorPitch30s || ''}</p>
+        </details>
+        <details ${isSectionOpen(`exp-fc-wrap-${item.id}`, true) ? 'open' : ''} data-sec-id="exp-fc-wrap-${item.id}" class="sec-card border rounded-xl p-4 space-y-2" style="background-color: var(--card-bg); border-color: var(--border);">
+          <summary class="text-sm font-semibold flex items-center gap-2" style="color: var(--text-main);"><span class="sec-chevron text-xs" style="color: var(--text-muted);">▶</span><span>🎴</span> Technical Flashcards (${(item.flashcards || []).length} Cards — Click Card or Use Expand All)</summary>
+          <div class="space-y-2 pt-1">
+            ${(item.flashcards || []).map((c, fcIdx) => `<details ${isSectionOpen(`exp-fc-${item.id}-${fcIdx}`, false) ? 'open' : ''} data-sec-id="exp-fc-${item.id}-${fcIdx}" class="sec-card fc border rounded-lg p-3 transition-colors" style="background-color: var(--content-bg); border-color: var(--border);">
+              <summary class="text-xs font-semibold flex items-center gap-2" style="color: var(--text-main);"><span class="sec-chevron text-[10px]" style="color: var(--text-muted);">▶</span> ${c.q}</summary>
+              <div class="text-xs mt-2 pt-2 border-t leading-relaxed" style="color: var(--text-muted); border-color: var(--border);">${c.a}</div>
+            </details>`).join('')}
           </div>
-        </div>`;
+        </details>`;
 
-      wrap.querySelectorAll('.fc').forEach(c => c.onclick = () => c.querySelector('.fc-a').classList.toggle('hidden'));
+      bindCollapsibleSections(wrap);
     }
 
     const CONSOLE_MOCKUPS = {
@@ -1753,94 +1792,116 @@
       if (!rb) {
         const fixes = item.diyFixes || [];
         wrap.innerHTML = `
-          <div class="border rounded-xl p-4 space-y-2" style="background-color: var(--card-bg); border-color: var(--border);">
-            <h2 class="text-sm font-semibold" style="color: var(--text-main);">Step-by-Step Execution Summary &amp; AWS Console Previews</h2>
-            <p class="text-xs" style="color: var(--text-muted);">${esc(item.eli5Summary || item.bigPictureAnalogy || '')}</p>
-          </div>
+          <details ${isSectionOpen(`rb-ov-${item.id}`, true) ? 'open' : ''} data-sec-id="rb-ov-${item.id}" class="sec-card border rounded-xl p-4 space-y-2" style="background-color: var(--card-bg); border-color: var(--border);">
+            <summary class="text-sm font-semibold flex items-center gap-2" style="color: var(--text-main);"><span class="sec-chevron text-xs" style="color: var(--text-muted);">▶</span> Step-by-Step Execution Summary &amp; AWS Console Previews (${fixes.length} Steps)</summary>
+            <p class="text-xs pt-1" style="color: var(--text-muted);">${esc(item.eli5Summary || item.bigPictureAnalogy || '')}</p>
+          </details>
           ${fixes.map((f, idx) => {
             const screens = previewsForLab[f.tag] || (previewsForLab.default ? [previewsForLab.default[idx]].filter(Boolean) : []);
+            const secId = `rb-step-${item.id}-${idx}`;
             return `
-            <div class="border rounded-xl p-4 space-y-2.5" style="background-color: var(--card-bg); border-color: var(--border);">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full" style="background-color: var(--primary); color: var(--primary-fg);">Step ${idx + 1}</span>
+            <details ${isSectionOpen(secId, idx === 0) ? 'open' : ''} data-sec-id="${secId}" class="sec-card border rounded-xl p-4" style="background-color: var(--card-bg); border-color: var(--border);">
+              <summary class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="sec-chevron text-xs" style="color: var(--text-muted);">▶</span>
+                  <span class="text-xs font-bold px-2.5 py-0.5 rounded-full" style="background-color: var(--primary); color: var(--primary-fg);">Step ${idx + 1}</span>
+                  <span class="text-sm font-semibold" style="color: var(--text-main);">${esc(f.title)}</span>
+                </div>
                 <span class="text-xs font-semibold" style="color: var(--text-muted);">${esc(f.tag)}</span>
+              </summary>
+              <div class="space-y-2.5 mt-3 pt-3 border-t" style="border-color: var(--border);">
+                <p class="text-xs leading-relaxed" style="color: var(--text-main);">${esc(f.fixLayman)}</p>
+                ${screens.length ? `<details ${isSectionOpen(`${secId}-ui`, true) ? 'open' : ''} data-sec-id="${secId}-ui" class="sec-card border rounded-lg p-3" style="background-color: var(--content-bg); border-color: var(--border);"><summary class="text-xs font-semibold flex items-center gap-1.5" style="color: var(--accent);"><span class="sec-chevron text-[10px]">▶</span> 🖥️ AWS Web Console Preview</summary><div class="mt-2">${renderConsoleGallery(`rb-${item.id}-${idx}`, screens)}</div></details>` : ''}
+                ${f.codeSnippet ? `<details ${isSectionOpen(`${secId}-code`, false) ? 'open' : ''} data-sec-id="${secId}-code" class="sec-card border rounded-lg p-3" style="background-color: var(--content-bg); border-color: var(--border);"><summary class="text-xs font-semibold flex items-center gap-1.5" style="color: var(--primary);"><span class="sec-chevron text-[10px]">▶</span> Commands / Config Snippet</summary><pre class="font-mono text-xs p-3 mt-2 rounded-lg border overflow-x-auto" style="background-color: var(--card-bg); border-color: var(--border); color: var(--text-main);">${esc(f.codeSnippet)}</pre></details>` : ''}
               </div>
-              <h3 class="text-sm font-semibold" style="color: var(--text-main);">${esc(f.title)}</h3>
-              <p class="text-xs leading-relaxed" style="color: var(--text-main);">${esc(f.fixLayman)}</p>
-              ${screens.length ? `<div class="pt-1">${renderConsoleGallery(`rb-${item.id}-${idx}`, screens)}</div>` : ''}
-              ${f.codeSnippet ? `<pre class="font-mono text-xs p-3 rounded-lg border overflow-x-auto" style="background-color: var(--content-bg); border-color: var(--border); color: var(--text-main);">${esc(f.codeSnippet)}</pre>` : ''}
-            </div>`;
+            </details>`;
           }).join('')}`;
+        bindCollapsibleSections(wrap);
         bindConsoleGalleries(wrap);
         return;
       }
 
       wrap.innerHTML = `
-        <div class="border rounded-xl p-4 md:p-5 space-y-3" style="background-color: var(--card-bg); border-color: var(--border);">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded" style="background-color: var(--primary); color: var(--primary-fg);">Execution Order</span>
-              <h2 class="text-sm md:text-base font-bold mt-1.5" style="color: var(--text-main);">${esc(rb.overviewTitle)}</h2>
+        <details ${isSectionOpen(`rb-ov-${item.id}`, true) ? 'open' : ''} data-sec-id="rb-ov-${item.id}" class="sec-card border rounded-xl p-4 md:p-5" style="background-color: var(--card-bg); border-color: var(--border);">
+          <summary class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="sec-chevron text-xs" style="color: var(--text-muted);">▶</span>
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded" style="background-color: var(--primary); color: var(--primary-fg);">Execution Order</span>
+                <h2 class="text-sm md:text-base font-bold mt-1" style="color: var(--text-main);">${esc(rb.overviewTitle)}</h2>
+              </div>
             </div>
-          </div>
-          <p class="text-xs leading-relaxed" style="color: var(--text-muted);">${esc(rb.overviewSummary)}</p>
-          <div class="border rounded-lg p-3 space-y-1.5" style="background-color: var(--content-bg); border-color: var(--border);">
-            <div class="text-xs font-semibold" style="color: var(--accent);">Global Rules Across All Challenges</div>
-            <ul class="text-xs space-y-1 pl-4 list-disc leading-relaxed" style="color: var(--text-main);">
-              ${(rb.goldenRules || []).map(r => `<li>${esc(r)}</li>`).join('')}
-            </ul>
-          </div>
-          <details class="border rounded-lg p-3" style="background-color: var(--content-bg); border-color: var(--border);">
-            <summary class="text-xs font-semibold cursor-pointer" style="color: var(--primary);">Solution Resources Reference Table (Click to Expand / Copy)</summary>
-            <div class="mt-2.5 divide-y text-xs" style="border-color: var(--border);">
-              ${(rb.solutionResources || []).map((row, idx) => `
-                <div class="py-1.5 flex flex-wrap items-center justify-between gap-2" style="border-color: var(--border);">
-                  <span class="font-semibold" style="color: var(--text-muted);">${esc(row.k)}</span>
-                  <div class="flex items-center gap-2 max-w-full">
-                    <code class="font-mono text-[11px] px-2 py-0.5 rounded break-all" style="background-color: var(--card-bg); color: var(--text-main);">${esc(row.v)}</code>
-                    <button data-copy-idx="${idx}" class="copy-res-btn text-[11px] px-2 py-0.5 rounded border font-semibold shrink-0 hover:opacity-80" style="background-color: var(--secondary); color: var(--secondary-fg); border-color: var(--border);">Copy</button>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded border" style="background-color: var(--content-bg); color: var(--text-muted); border-color: var(--border);">${(rb.challenges || []).length} Challenges + Resources</span>
+          </summary>
+          <div class="space-y-3 mt-3 pt-3 border-t" style="border-color: var(--border);">
+            <p class="text-xs leading-relaxed" style="color: var(--text-muted);">${esc(rb.overviewSummary)}</p>
+            <details ${isSectionOpen(`rb-rules-${item.id}`, true) ? 'open' : ''} data-sec-id="rb-rules-${item.id}" class="sec-card border rounded-lg p-3 space-y-1.5" style="background-color: var(--content-bg); border-color: var(--border);">
+              <summary class="text-xs font-semibold flex items-center gap-1.5" style="color: var(--accent);"><span class="sec-chevron text-[10px]">▶</span> Global Rules Across All Challenges (${(rb.goldenRules || []).length})</summary>
+              <ul class="text-xs space-y-1 pl-4 pt-1.5 list-disc leading-relaxed" style="color: var(--text-main);">
+                ${(rb.goldenRules || []).map(r => `<li>${esc(r)}</li>`).join('')}
+              </ul>
+            </details>
+            <details ${isSectionOpen(`rb-res-${item.id}`, false) ? 'open' : ''} data-sec-id="rb-res-${item.id}" class="sec-card border rounded-lg p-3" style="background-color: var(--content-bg); border-color: var(--border);">
+              <summary class="text-xs font-semibold flex items-center gap-1.5" style="color: var(--primary);"><span class="sec-chevron text-[10px]">▶</span> Solution Resources Reference Table (${(rb.solutionResources || []).length} Values — Click to Expand / Copy)</summary>
+              <div class="mt-2.5 divide-y text-xs" style="border-color: var(--border);">
+                ${(rb.solutionResources || []).map((row, idx) => `
+                  <div class="py-1.5 flex flex-wrap items-center justify-between gap-2" style="border-color: var(--border);">
+                    <span class="font-semibold" style="color: var(--text-muted);">${esc(row.k)}</span>
+                    <div class="flex items-center gap-2 max-w-full">
+                      <code class="font-mono text-[11px] px-2 py-0.5 rounded break-all" style="background-color: var(--card-bg); color: var(--text-main);">${esc(row.v)}</code>
+                      <button data-copy-idx="${idx}" class="copy-res-btn text-[11px] px-2 py-0.5 rounded border font-semibold shrink-0 hover:opacity-80" style="background-color: var(--secondary); color: var(--secondary-fg); border-color: var(--border);">Copy</button>
+                    </div>
                   </div>
-                </div>
-              `).join('')}
-            </div>
-          </details>
-        </div>
+                `).join('')}
+              </div>
+            </details>
+          </div>
+        </details>
 
-        ${(rb.challenges || []).map(ch => {
+        ${(rb.challenges || []).map((ch, cIdx) => {
           const screens = previewsForLab[ch.letter] || [];
+          const chSecId = `rb-ch-${item.id}-${ch.letter}`;
           return `
-          <div class="border rounded-xl p-4 md:p-5 space-y-3" style="background-color: var(--card-bg); border-color: var(--border);">
-            <div class="flex flex-wrap items-start justify-between gap-2 border-b pb-2.5" style="border-color: var(--border);">
+          <details ${isSectionOpen(chSecId, cIdx === 0) ? 'open' : ''} data-sec-id="${chSecId}" class="sec-card border rounded-xl p-4 md:p-5" style="background-color: var(--card-bg); border-color: var(--border);">
+            <summary class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2.5">
+                <span class="sec-chevron text-xs" style="color: var(--text-muted);">▶</span>
                 <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0" style="background-color: var(--primary); color: var(--primary-fg);">${esc(ch.letter)}</span>
                 <div>
                   <h3 class="text-sm font-bold" style="color: var(--text-main);">Challenge ${esc(ch.letter)}: ${esc(ch.title)}</h3>
                   <div class="text-[11px] font-mono mt-0.5" style="color: var(--text-muted);">${esc(ch.consolePath)}</div>
                 </div>
               </div>
-            </div>
-            <p class="text-xs" style="color: var(--text-muted);"><strong style="color: var(--accent);">Why this order:</strong> ${esc(ch.whyOrder)}</p>
-            <div class="space-y-2">
-              ${(ch.steps || []).map((st, sIdx) => `
-                <div class="border rounded-lg p-3 space-y-1" style="background-color: var(--content-bg); border-color: var(--border);">
-                  <div class="text-xs font-semibold" style="color: var(--text-main);">${sIdx + 1}. ${esc(st.action)}</div>
-                  <div class="text-xs leading-relaxed" style="color: var(--text-muted);">${esc(st.detail)}</div>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded border" style="background-color: var(--content-bg); color: var(--text-muted); border-color: var(--border);">${(ch.steps || []).length} Steps · ${screens.length} Screens</span>
+            </summary>
+            <div class="space-y-3 mt-3 pt-3 border-t" style="border-color: var(--border);">
+              <p class="text-xs" style="color: var(--text-muted);"><strong style="color: var(--accent);">Why this order:</strong> ${esc(ch.whyOrder)}</p>
+              <details ${isSectionOpen(`${chSecId}-steps`, true) ? 'open' : ''} data-sec-id="${chSecId}-steps" class="sec-card border rounded-lg p-3 space-y-2" style="background-color: var(--content-bg); border-color: var(--border);">
+                <summary class="text-xs font-semibold flex items-center gap-1.5" style="color: var(--text-main);"><span class="sec-chevron text-[10px]" style="color: var(--text-muted);">▶</span> Step-by-Step AWS Console Instructions (${(ch.steps || []).length} Steps)</summary>
+                <div class="space-y-2 pt-1.5">
+                  ${(ch.steps || []).map((st, sIdx) => `
+                    <div class="border rounded-lg p-3 space-y-1" style="background-color: var(--card-bg); border-color: var(--border);">
+                      <div class="text-xs font-semibold" style="color: var(--text-main);">${sIdx + 1}. ${esc(st.action)}</div>
+                      <div class="text-xs leading-relaxed" style="color: var(--text-muted);">${esc(st.detail)}</div>
+                    </div>
+                  `).join('')}
                 </div>
-              `).join('')}
-            </div>
-            ${screens.length ? `
-              <div class="border rounded-lg p-3 space-y-2" style="background-color: var(--content-bg); border-color: var(--border);">
-                <div class="text-xs font-semibold" style="color: var(--accent);">🖥️ AWS Web Console Look &amp; Feel (Sanitized Preview — ${screens.length} Screens)</div>
-                ${renderConsoleGallery(`rb-ch-${ch.letter}`, screens)}
+              </details>
+              ${screens.length ? `
+                <details ${isSectionOpen(`${chSecId}-ui`, true) ? 'open' : ''} data-sec-id="${chSecId}-ui" class="sec-card border rounded-lg p-3 space-y-2" style="background-color: var(--content-bg); border-color: var(--border);">
+                  <summary class="text-xs font-semibold flex items-center gap-1.5" style="color: var(--accent);"><span class="sec-chevron text-[10px]">▶</span> 🖥️ AWS Web Console Look &amp; Feel (Sanitized Preview — ${screens.length} Screens)</summary>
+                  <div class="pt-1.5">${renderConsoleGallery(`rb-ch-${ch.letter}`, screens)}</div>
+                </details>
+              ` : ''}
+              <div class="border-l-4 rounded-r-lg p-3 text-xs leading-relaxed" style="background-color: var(--content-bg); border-color: var(--accent); color: var(--text-main);">
+                <strong>Verify Before Clicking Check:</strong> ${esc(ch.verify)}
               </div>
-            ` : ''}
-            <div class="border-l-4 rounded-r-lg p-3 text-xs leading-relaxed" style="background-color: var(--content-bg); border-color: var(--accent); color: var(--text-main);">
-              <strong>Verify Before Clicking Check:</strong> ${esc(ch.verify)}
             </div>
-          </div>`;
+          </details>`;
         }).join('')}
       `;
 
+      bindCollapsibleSections(wrap);
       bindConsoleGalleries(wrap);
       wrap.querySelectorAll('.copy-res-btn').forEach(btn => {
         btn.onclick = () => {
@@ -1851,6 +1912,15 @@
         };
       });
     }
+
+    function setAllSections(expand) {
+      document.querySelectorAll('#panel-flow details, #panel-fixes details, #panel-explain details, #panel-runbook details').forEach(d => {
+        d.open = expand;
+        if (d.dataset.secId) sectionOpenState[d.dataset.secId] = expand;
+      });
+    }
+    document.getElementById('expand-all-btn').onclick = () => setAllSections(true);
+    document.getElementById('collapse-all-btn').onclick = () => setAllSections(false);
 
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.onclick = () => {
