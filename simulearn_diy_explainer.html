@@ -1121,11 +1121,14 @@
       if (!item || !item.diyFixes) { wrap.innerHTML = `<p class="text-xs" style="color: var(--text-muted);">No fixes recorded.</p>`; return; }
 
       const esc = s => String(s || '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+      const previewsForLab = CONSOLE_MOCKUPS[item.id] || {};
       wrap.innerHTML = item.diyFixes.map((f, i) => {
         const key = `${activeTrack}-${i}`;
         const mode = fixState[key] || 'fixed';
         const isB = mode === 'broken';
         const ex = (f.codeExplained || []).map(entry => `<li><code>${esc(entry.part)}</code> — ${esc(entry.meaning)}</li>`).join('');
+        const chMatch = String(f.tag || '').match(/Challenge ([A-F])\b/);
+        const screens = previewsForLab[f.tag] || (chMatch && previewsForLab[chMatch[1]]) || (previewsForLab.default ? [previewsForLab.default[i]].filter(Boolean) : []);
         return `<div class="border rounded-xl p-4 space-y-2.5" style="background-color: var(--card-bg); border-color: var(--border);">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -1142,10 +1145,12 @@
           <p class="text-xs" style="color: var(--text-muted);"><strong>Analogy:</strong> ${f.analogy}</p>
           ${(f.granularSteps && f.granularSteps.length) ? `<details open class="pt-1 border rounded-lg p-3" style="background-color: var(--content-bg); border-color: var(--border);"><summary class="text-xs font-semibold cursor-pointer" style="color: var(--accent);">Granular Console Steps &amp; Exact Configuration</summary><ol class="text-xs space-y-1.5 mt-2 pl-4 list-decimal leading-relaxed" style="color: var(--text-main);">${f.granularSteps.map(step => `<li>${esc(step)}</li>`).join('')}</ol></details>` : ''}
           ${(f.pitfalls && f.pitfalls.length) ? `<details class="pt-1 border rounded-lg p-3" style="background-color: var(--content-bg); border-color: var(--border);"><summary class="text-xs font-semibold cursor-pointer" style="color: var(--primary);">Key Pitfalls &amp; Troubleshooting Notes</summary><ul class="text-xs space-y-1.5 mt-2 pl-4 list-disc leading-relaxed" style="color: var(--text-muted);">${f.pitfalls.map(p => `<li>${esc(p)}</li>`).join('')}</ul></details>` : ''}
+          ${screens.length ? `<details class="pt-1 border rounded-lg p-3" style="background-color: var(--content-bg); border-color: var(--border);"><summary class="text-xs font-semibold cursor-pointer" style="color: var(--accent);">🖥️ AWS Console Visual Preview (${screens.length} ${screens.length === 1 ? 'Screen' : 'Screens'})</summary><div class="mt-2.5">${renderConsoleGallery(`fix-${key}`, screens)}</div></details>` : ''}
           ${f.codeSnippet ? `<details class="pt-1"><summary class="text-xs font-semibold cursor-pointer" style="color: var(--primary);">Code Snippet, IDs &amp; Breakdown</summary><pre class="font-mono text-xs p-3 mt-2 rounded-lg border overflow-x-auto" style="background-color: var(--content-bg); border-color: var(--border); color: var(--text-main);">${esc(f.codeSnippet)}</pre><ul class="text-xs space-y-1 mt-2 pl-4 list-disc" style="color: var(--text-muted);">${ex}</ul></details>` : ''}
         </div>`;
       }).join('');
 
+      bindConsoleGalleries(wrap);
       wrap.querySelectorAll('[data-fi]').forEach(b => b.onclick = () => { 
         fixState[b.dataset.fi] = b.dataset.m; 
         renderFixes(); 
@@ -1179,6 +1184,563 @@
       wrap.querySelectorAll('.fc').forEach(c => c.onclick = () => c.querySelector('.fc-a').classList.toggle('hidden'));
     }
 
+    const CONSOLE_MOCKUPS = {
+      "aws-agentic-ai-demonstrated": {
+        "A": [
+          {
+            tab: "1. Guardrail Details",
+            service: "Amazon Bedrock",
+            breadcrumb: "Amazon Bedrock / Guardrails / Create guardrail",
+            sidebar: ["Overview", "Models", "Knowledge bases", "AgentCore", "Guardrails*"],
+            heading: "Step 1: Provide guardrail details",
+            callout: { tone: "warn", text: "Replace the default 'Sorry, the model cannot answer this question.' text with custom input & output blocked messages." },
+            fields: [
+              { label: "Name", value: "supply-chain-guardrail", badge: "OK" },
+              { label: "Messaging for blocked prompts", value: "Request blocked due to supply chain content safety policies.", highlight: true },
+              { label: "Apply the same blocked message for responses", value: "[✓] Checked (custom output messaging enabled)", highlight: true }
+            ],
+            actions: ["Cancel", "Next"]
+          },
+          {
+            tab: "2. Content Filters & Classic Tier",
+            service: "Amazon Bedrock",
+            breadcrumb: "Amazon Bedrock / Guardrails / Create guardrail (Step 2)",
+            sidebar: ["1. Details", "2. Content filters*", "3. Denied topics", "4. Word filters", "5. Sensitive info"],
+            heading: "Step 2: Configure content filters",
+            callout: { tone: "warn", text: "Switch Content filters tier to Classic so single-region us-east-1 IAM works without cross-Region inference opt-in." },
+            table: {
+              headers: ["Category", "Prompt Threshold", "Response Threshold", "Action"],
+              rows: [
+                ["Hate", "HIGH", "HIGH", "Block"],
+                ["Insults", "HIGH", "HIGH", "Block"],
+                ["Violence", "HIGH", "HIGH", "Block"],
+                ["Misconduct", "HIGH", "HIGH", "Block"]
+              ]
+            },
+            radios: [
+              { name: "Classic (Legacy) — Single-region us-east-1 (Recommended for sandbox)", selected: true },
+              { name: "Standard — Requires cross-Region inference opt-in", selected: false }
+            ],
+            actions: ["Previous", "Next"]
+          },
+          {
+            tab: "3. Word & PII Policies + Runtime",
+            service: "Amazon Bedrock & AgentCore",
+            breadcrumb: "Bedrock Guardrails (Steps 4-5) -> AgentCore / orchestrator_runtime",
+            sidebar: ["4. Word filters*", "5. Sensitive info*", "AgentCore / Agents*"],
+            heading: "Word Filters, PII / Regex & Orchestrator GUARDRAIL_ID",
+            toggles: [
+              { label: "Filter profanity (Input & Output = Block)", on: true },
+              { label: "Custom word/phrase: Project Meridian (Input & Output = Block)", on: true }
+            ],
+            table: {
+              headers: ["Policy Item", "Type / Pattern", "Input Action", "Output Action"],
+              rows: [
+                ["PII: USERNAME", "Built-in PII", "Mask", "Mask"],
+                ["PII: PASSWORD", "Built-in PII", "BLOCK (Must not be Mask!)", "BLOCK"],
+                ["Regex: discount-code", "DISC-[A-Z]{3}-\\d{4}", "Mask", "Mask"]
+              ],
+              highlightRow: 1
+            },
+            fields: [
+              { label: "orchestrator_runtime Env: GUARDRAIL_ID", value: "<guardrail-id> (e.g. z376ixte3dot)", highlight: true },
+              { label: "orchestrator_runtime Env: GUARDRAIL_VERSION", value: "DRAFT (pre-configured)" }
+            ],
+            actions: ["Update runtime"]
+          }
+        ],
+        "B": [
+          {
+            tab: "1. Cognito Create M2M Client",
+            service: "Amazon Cognito",
+            breadcrumb: "Amazon Cognito / User pools / supply-chain-agentcore / App clients / Create",
+            sidebar: ["Overview", "App clients*", "Resource servers", "Branding -> Domain"],
+            heading: "Create app client (Machine-to-machine)",
+            callout: { tone: "warn", text: "Turn OFF 'Store secret in AWS Secrets Manager'. Chat Lambda fetches ClientSecret via cognito-idp:DescribeUserPoolClient." },
+            radios: [
+              { name: "Machine-to-machine application (server-to-server OAuth 2.0)", selected: true },
+              { name: "Single-page application (SPA) / Public client", selected: false }
+            ],
+            fields: [
+              { label: "App client name", value: "supply-chain-m2m-client" }
+            ],
+            toggles: [
+              { label: "Automatically generate a new client secret", on: true },
+              { label: "Store secret in AWS Secrets Manager - recommended", on: false, badge: "TURN OFF" }
+            ],
+            actions: ["Cancel", "Create app client"]
+          },
+          {
+            tab: "2. Custom Scopes (Login Pages)",
+            service: "Amazon Cognito",
+            breadcrumb: "Cognito / App clients / supply-chain-m2m-client / Edit managed login pages",
+            sidebar: ["App client info", "Login pages*", "Client secrets"],
+            heading: "Edit managed login pages configuration",
+            fields: [
+              { label: "OAuth 2.0 grant types", value: "Client credentials (client_credentials)" },
+              { label: "Custom scopes (Remove default-m2m-*/read!)", value: "supplychain/read   |   supplychain/write", highlight: true }
+            ],
+            actions: ["Cancel", "Save changes"]
+          },
+          {
+            tab: "3. Runtime, Gateway & Lambda",
+            service: "AgentCore & AWS Lambda",
+            breadcrumb: "AgentCore Inbound Auth (Runtime + Gateway) & Lambda Env Vars",
+            sidebar: ["Agents / orchestrator*", "Resources / Gateways*", "Lambda / supply-chain-chat*"],
+            heading: "Update allowedClients & Environment Variables (No Trailing Spaces)",
+            callout: { tone: "info", text: "COGNITO_DOMAIN must include https:// and NO trailing slash. Ignore Lambda UpdateFunctionCode errors; only save Env Vars." },
+            fields: [
+              { label: "Runtime & Gateway JWT Allowed clients", value: "<new-m2m-client-id>", highlight: true },
+              { label: "COGNITO_DOMAIN (Runtime & Lambda)", value: "https://supply-chain-<suffix>.auth.us-east-1.amazoncognito.com", highlight: true },
+              { label: "COGNITO_CLIENT_ID & COGNITO_USER_POOL_ID", value: "<new-m2m-client-id>  |  us-east-1_<pool-id>" },
+              { label: "Lambda Only: ORCHESTRATOR_RUNTIME_ARN", value: "arn:aws:bedrock-agentcore:us-east-1:<acct>:runtime/orchestrator_runtime_<suffix>" }
+            ],
+            actions: ["Update runtime & Save Env Vars"]
+          }
+        ],
+        "C": [
+          {
+            tab: "1. Gateway URL & Logistics Fix",
+            service: "Bedrock AgentCore Gateway",
+            breadcrumb: "Amazon Bedrock AgentCore / Gateways / supply-chain-gateway / Configuration",
+            sidebar: ["Overview", "Agents", "Resources -> Gateways*"],
+            heading: "Gateway Details & Domain Targets (4/4 Ready)",
+            fields: [
+              { label: "Gateway resource URL -> Orchestrator GATEWAY_URL", value: "https://supply-chain-gateway-<id>.gateway.bedrock-agentcore.us-east-1.amazonaws.com/mcp", highlight: true }
+            ],
+            table: {
+              headers: ["Target Name", "Lambda Function", "Schema", "Outbound Auth", "Status"],
+              rows: [
+                ["inventory-target", "inventory-handler-<suffix>", "Inline", "IAM roles", "Ready"],
+                ["logistics-target", "FIXED -> logistics-handler-<suffix>", "Inline", "IAM roles", "Ready"],
+                ["supplier-target", "supplier-handler-<suffix>", "Inline", "IAM roles", "Ready"],
+                ["quality-target", "NEW -> quality-handler-<suffix>", "S3 quality_tools.json", "IAM Role", "Ready"]
+              ],
+              highlightRow: 1
+            }
+          },
+          {
+            tab: "2. Add Target: quality-target",
+            service: "Bedrock AgentCore Gateway",
+            breadcrumb: "Gateways / supply-chain-gateway / Add target",
+            sidebar: ["Configuration", "Targets -> Add*"],
+            heading: "Add Target (quality-target)",
+            callout: { tone: "warn", text: "Click 'Browse S3' to select the .json file inside the bucket—do not leave S3 location at the bucket root." },
+            fields: [
+              { label: "Target protocol / Passthrough", value: "MCP target  |  Do not use passthrough - default aggregated" },
+              { label: "Target name", value: "quality-target", highlight: true },
+              { label: "Target type -> Lambda ARN", value: "arn:aws:lambda:us-east-1:<acct>:function:quality-handler-<suffix>" },
+              { label: "Target schema (S3 location)", value: "s3://agent-schema-bucket-<suffix>/schemas/quality_tools.json", highlight: true },
+              { label: "Outbound Auth configurations", value: "IAM Role", badge: "Match inventory-target" }
+            ],
+            actions: ["Cancel", "Add target"]
+          }
+        ],
+        "D": [
+          {
+            tab: "1. Bedrock KB Dropdown Menu",
+            service: "Amazon Bedrock",
+            breadcrumb: "Amazon Bedrock / Knowledge Bases (KB)",
+            sidebar: ["Models", "Knowledge bases*", "Guardrails"],
+            heading: "Use Self-managed Unstructured Vector Store KB",
+            callout: { tone: "warn", text: "Do NOT click 'Create Managed KB' directly — click the dropdown arrow (v) to choose Unstructured Vector Store KB." },
+            dropdown: {
+              buttonText: "Create Managed KB  ▾",
+              items: [
+                { label: "Managed KB - recommended", note: "Managed vector store (cannot attach existing OpenSearch index)", selected: false },
+                { label: "Self-managed KB -> Unstructured Vector Store KB", note: "Select this to connect existing OpenSearch Serverless collection!", selected: true },
+                { label: "Structured Data Store KB", note: "Amazon Redshift SQL store", selected: false }
+              ]
+            }
+          },
+          {
+            tab: "2. OpenSearch Field Mapping & Sync",
+            service: "OpenSearch & Bedrock KB",
+            breadcrumb: "OpenSearch Serverless Indexes -> Bedrock KB Step 3",
+            sidebar: ["Serverless -> Collections", "Indexes -> bedrock-knowledge-base-index*"],
+            heading: "Match Exact OpenSearch Serverless Schema + Sync S3",
+            fields: [
+              { label: "IAM Service Role / S3 Bucket", value: "KnowledgeBaseRole-<suffix>  |  s3://supply-chain-knowledge-<suffix>" },
+              { label: "Embeddings model", value: "Titan Text Embeddings V2 (amazon.titan-embed-text-v2:0)" },
+              { label: "Collection ARN & Vector index name", value: "arn:aws:aoss:us-east-1:<acct>:collection/<id>  |  bedrock-knowledge-base-index" },
+              { label: "Vector field name (custom!)", value: "bedrock-kb-vector", highlight: true },
+              { label: "Text field & Metadata field", value: "AMAZON_BEDROCK_TEXT_CHUNK  |  AMAZON_BEDROCK_METADATA", highlight: true }
+            ],
+            callout: { tone: "info", text: "After clicking Create Knowledge Base, open the S3 data source and click Sync!" },
+            actions: ["Create Knowledge Base", "Sync S3 Data Source"]
+          },
+          {
+            tab: "3. Create KB Specialist Runtime",
+            service: "Bedrock AgentCore",
+            breadcrumb: "Amazon Bedrock AgentCore / Agents / Create runtime",
+            sidebar: ["Agents -> More -> Create runtime*"],
+            heading: "KB Specialist Agent Runtime (A2A Target)",
+            callout: { tone: "warn", text: "Switch Language runtime from Python 3.14 -> Python 3.11, and Inbound Auth -> 'Use existing Identity provider configurations'." },
+            fields: [
+              { label: "Name (must include kb/specialist/knowledge)", value: "kb_specialist_runtime_<suffix>" },
+              { label: "S3 URI / Runtime / Entry point", value: "s3://agent-schema-bucket-<suffix>/agent_code/kb_specialist_agent.zip | Python 3.11 | main.py", highlight: true },
+              { label: "IAM Role", value: "KBSpecialistRuntimeRole-<suffix>" },
+              { label: "Inbound Auth (HTTP + JWT Existing IdP)", value: "Discovery URL + Allowed clients: <m2m-client-id>", highlight: true },
+              { label: "Environment variables", value: "MODEL_ID=amazon.nova-lite-v1:0  |  KNOWLEDGE_BASE_ID=<kb-id>" },
+              { label: "Wire back to orchestrator_runtime", value: "Set KB_SPECIALIST_RUNTIME_ARN=<new-kb-specialist-arn>", highlight: true }
+            ],
+            actions: ["Cancel", "Create runtime"]
+          }
+        ],
+        "E": [
+          {
+            tab: "1. Create Memory & Edit Namespaces",
+            service: "Bedrock AgentCore Memory",
+            breadcrumb: "Amazon Bedrock AgentCore / Memory / Create memory -> Edit Strategy",
+            sidebar: ["Resources -> Memory*", "Gateways"],
+            heading: "3 Built-in Strategies with Custom Namespaces",
+            callout: { tone: "warn", text: "Select EACH of the 3 built-in strategies and click Edit to replace AWS default namespaces with exact supplychain/... patterns (no trailing spaces)." },
+            fields: [
+              { label: "Memory name / Short-term expiry", value: "supply_chain_memory_<suffix>  |  30 days" }
+            ],
+            table: {
+              headers: ["Strategy Type", "Namespace Template (Exact)", "Status"],
+              rows: [
+                ["Semantic", "supplychain/user/{actorId}/semantic", "Edited"],
+                ["User preference", "supplychain/user/{actorId}/preferences", "Edited"],
+                ["Summarization", "supplychain/user/{actorId}/session/{sessionId}/summary", "Edited"]
+              ]
+            },
+            actions: ["Create memory"]
+          },
+          {
+            tab: "2. Attach MEMORY_ID & Validate UI",
+            service: "AgentCore & CloudFront Chat UI",
+            breadcrumb: "orchestrator_runtime -> CloudFront Application UI",
+            sidebar: ["Runtime Env Vars*", "CloudFront /status*"],
+            heading: "Wait for Memory Badge Active -> Send Preference -> Wait 60s",
+            callout: { tone: "warn", text: "Do not send the preference message while the UI bottom-left Memory badge says OFF! Refresh after ~60s until green Active." },
+            fields: [
+              { label: "orchestrator Env: MEMORY_ID (ID, not ARN!)", value: "supply_chain_memory_<suffix>-<id>", highlight: true },
+              { label: "CloudFront Status Badges", value: "OAuth2: Active | Gateway: Active | KB: Active | Memory: Active | Guardrails: Active", highlight: true },
+              { label: "Test in + New Session", value: "Send: 'My name is Alex and I prefer detailed reports' -> Wait 60-75s -> Ask in new session" }
+            ],
+            actions: ["Check Challenge E"]
+          }
+        ],
+        "F": [
+          {
+            tab: "1. Create 4 VPC Interface Endpoints",
+            service: "Amazon VPC",
+            breadcrumb: "VPC / Endpoints / Create endpoint",
+            sidebar: ["Your VPCs", "Subnets", "Endpoints*", "Security groups"],
+            heading: "4 PrivateLink Interface Endpoints (Private DNS = ON)",
+            table: {
+              headers: ["Service Name (us-east-1)", "Type", "Subnets & SG", "Private DNS"],
+              rows: [
+                ["com.amazonaws.us-east-1.bedrock-agentcore.gateway", "Interface", "2 Private Subnets + Shared SG", "[✓] Enabled"],
+                ["com.amazonaws.us-east-1.bedrock-agentcore", "Interface", "2 Private Subnets + Shared SG", "[✓] Enabled"],
+                ["com.amazonaws.us-east-1.bedrock-runtime", "Interface", "2 Private Subnets + Shared SG", "[✓] Enabled"],
+                ["com.amazonaws.us-east-1.logs", "Interface", "2 Private Subnets + Shared SG", "[✓] Enabled"],
+                ["com.amazonaws.us-east-1.s3 (pre-existing)", "Gateway", "Route Tables", "N/A"]
+              ]
+            },
+            actions: ["Cancel", "Create endpoint"]
+          },
+          {
+            tab: "2. Move BOTH Runtimes to VPC Mode",
+            service: "Bedrock AgentCore",
+            breadcrumb: "Agents / Update runtime -> Advanced configurations -> Security",
+            sidebar: ["orchestrator_runtime*", "kb_specialist_runtime*"],
+            heading: "Switch Public -> VPC on BOTH Runtimes",
+            callout: { tone: "info", text: "Wait several minutes for ENIs & DEFAULT endpoints to return to Active. Services without endpoints (Cognito) route via NAT Gateway." },
+            radios: [
+              { name: "Public (internet-facing)", selected: false },
+              { name: "VPC (Virtual Private Cloud) — Private Subnets + Shared SG", selected: true }
+            ],
+            fields: [
+              { label: "Runtimes to Update", value: "1) orchestrator_runtime_<suffix>   AND   2) kb_specialist_runtime_<suffix>", highlight: true },
+              { label: "VPC / Subnets / Security Group", value: "<vpc-id> | <private-subnet-1>, <private-subnet-2> | <shared-sg-id>" }
+            ],
+            actions: ["Cancel", "Update runtime"]
+          }
+        ]
+      },
+      "aws-data-lakehouse-demonstrated": {
+        "Challenge D: Glue & Iceberg Rollback": [
+          {
+            tab: "Glue Path + Athena Rollback",
+            service: "AWS Glue & Amazon Athena",
+            breadcrumb: "AWS Glue / Jobs (orders-ingest) & Athena / Query Editor",
+            sidebar: ["Glue ETL Jobs*", "Athena Query Editor*"],
+            heading: "Scope Daily S3 Export Prefix & Roll Back Iceberg Snapshot",
+            fields: [
+              { label: "Glue Script (orders-ingest)", value: "s3://{bucket}/raw/orders/export-{args['export_date']}/", highlight: true },
+              { label: "Athena SQL (orders-rollback)", value: "CALL glue_catalog.system.rollback_to_snapshot('lakehouse_db.orders', 7311678269627921477)", highlight: true },
+              { label: "Verification Count", value: "50,000 total = 50,000 unique rows" }
+            ],
+            actions: ["Run Query"]
+          }
+        ],
+        "Challenge B: Schema & Partition Evolution": [
+          {
+            tab: "Iceberg DDL Evolution",
+            service: "Amazon Athena & Glue Catalog",
+            breadcrumb: "Amazon Athena / Query Editor / lakehouse_db.products",
+            sidebar: ["Tables -> products*", "Query editor*"],
+            heading: "Evolve Column Type & Partition Spec Without Rewriting Data",
+            fields: [
+              { label: "1. Schema Evolution (products-schema-fix)", value: "ALTER TABLE glue_catalog.lakehouse_db.products ALTER COLUMN quantity TYPE bigint", highlight: true },
+              { label: "2. Partition Evolution (products-partition-fix)", value: "ALTER TABLE glue_catalog.lakehouse_db.products ADD PARTITION FIELD months(updated_at)", highlight: true }
+            ],
+            actions: ["Run Query"]
+          }
+        ],
+        "Challenge C: Lake Formation Data Cell Filters": [
+          {
+            tab: "Row & Column Data Filters",
+            service: "AWS Lake Formation",
+            breadcrumb: "AWS Lake Formation / Data filters / regional-us-east & marketing-no-pii",
+            sidebar: ["Tables", "Data filters*", "Data permissions*"],
+            heading: "Isolate Regions & Exclude PII Columns",
+            table: {
+              headers: ["Filter Name", "Table", "Included / Excluded Columns", "Row Expression", "Principal"],
+              rows: [
+                ["regional-us-east", "customers", "Include: customer_id, region, signup_date, lifetime_value", "region = 'us-east'", "regional-manager-role (Select)"],
+                ["marketing-no-pii", "customers", "Exclude: customer_email", "All rows", "marketing-role (Select)"]
+              ]
+            },
+            actions: ["Create filter"]
+          }
+        ],
+        "Challenge E: Lake Formation LF-Tags": [
+          {
+            tab: "LF-TBAC & ASSOCIATE Permission",
+            service: "AWS Lake Formation",
+            breadcrumb: "AWS Lake Formation / Administrative roles / LF-Tags and permissions",
+            sidebar: ["LF-Tags*", "LF-Tag permissions*", "Tables*"],
+            heading: "Grant ASSOCIATE Permission & Re-tag Tables in Place",
+            fields: [
+              { label: "Step 1: Grant LF-Tag Permission", value: "Principal: Session Role | Tags: zone (all), sensitivity (all) | Permission: ASSOCIATE", highlight: true },
+              { label: "Step 2: Table Tag Updates (Overwrite in place)", value: "customer_segments -> zone=curated  |  analytics_summary -> sensitivity=pii", highlight: true }
+            ],
+            actions: ["Save LF-Tags"]
+          }
+        ],
+        "Challenge F: Athena Query Optimization & SLA": [
+          {
+            tab: "Iceberg Compaction & Vacuum",
+            service: "Amazon Athena & Glue",
+            breadcrumb: "Amazon Athena / Query Editor / lakehouse_db.daily_orders",
+            sidebar: ["Table properties*", "Athena SQL*"],
+            heading: "Sub-5s SLA via BIN_PACK Compaction & Merge-on-Read",
+            fields: [
+              { label: "Table Properties", value: "optimize_rewrite_data_file_threshold=2, vacuum_min_snapshots_to_keep=2, vacuum_max_snapshot_age_seconds=60" },
+              { label: "Compaction & Vacuum SQL", value: "OPTIMIZE lakehouse_db.daily_orders REWRITE DATA USING BIN_PACK; VACUUM lakehouse_db.daily_orders;", highlight: true },
+              { label: "Glue Write Mode Fix", value: "write.merge.mode = 'merge-on-read'" }
+            ],
+            actions: ["Run Query"]
+          }
+        ],
+        "Challenge G: Firehose Streaming Delivery": [
+          {
+            tab: "Firehose Iceberg Destination",
+            service: "Amazon Data Firehose",
+            breadcrumb: "Amazon Data Firehose / Delivery streams / orders-realtime-stream / Edit destination",
+            sidebar: ["Configuration*", "Monitoring"],
+            heading: "Iceberg Upsert Destination & Buffer Settings",
+            fields: [
+              { label: "Destination Table", value: "orders_realtime_staging", highlight: true },
+              { label: "Unique Keys (CDC Equality Matching)", value: "[\"order_id\"]", highlight: true },
+              { label: "Buffering interval", value: "300 seconds" }
+            ],
+            actions: ["Save changes"]
+          }
+        ],
+        "Challenge A: EventBridge & Step Functions": [
+          {
+            tab: "EventBridge Rule & Input Transformer",
+            service: "Amazon EventBridge",
+            breadcrumb: "Amazon EventBridge / Rules / Create rule (vendor-file-rule)",
+            sidebar: ["Event buses", "Rules*"],
+            heading: "S3 Object Created Pattern -> Step Functions Input Transformer",
+            fields: [
+              { label: "Event Pattern", value: "source: aws.s3 | detail-type: Object Created | object.key wildcard: raw/vendors/*.csv", highlight: true },
+              { label: "Target Input Transformer", value: "Paths: $.detail.bucket.name, $.detail.object.key -> {\"bucket\": \"<bucket>\", \"key\": \"<key>\"}", highlight: true },
+              { label: "Step Functions Retry", value: "LoadToIceberg Retry ErrorEquals: [\"States.ALL\"]" }
+            ],
+            actions: ["Create rule"]
+          }
+        ]
+      },
+      "ontology-polyglot-persistence": {
+        default: [
+          { tab: "IAM + DynamoDB + Neo4j", service: "IAM / DynamoDB / Neo4j", breadcrumb: "IAM Roles & DynamoDB Memory + Neo4j Graph", sidebar: ["IAM*", "DynamoDB*", "OpenSearch*"], heading: "Least-Privilege Polyglot Persistence + RRF", fields: [{ label: "IAM Policy", value: "Remove McpVectorStoreAccess from Chat Agent role" }, { label: "DynamoDB Memory", value: "ScanIndexForward = True (chronological order)" }, { label: "Hybrid Search & Graph", value: "RRF (k=60) + Neo4j read-only regex guard" }] }
+        ]
+      },
+      "multi-agent-prior-auth": {
+        default: [
+          { tab: "AgentCore A2A & DynamoDB", service: "AgentCore & Bedrock", breadcrumb: "AgentCore A2A Registry / Runtime Agents", sidebar: ["DynamoDB Registry*", "A2A Runtimes*"], heading: "A2A Capability Discovery & Context Stripping", fields: [{ label: "Agent Card Registry", value: "Discover clinical_extraction, policy_matching, medical_necessity via DynamoDB" }, { label: "Zero-PII Routing", value: "Strip patient notes before policy matching + JSON-RPC A2A peer call" }] }
+        ]
+      },
+      "finetune-llm-sagemaker": {
+        default: [
+          { tab: "SageMaker Training & Bedrock", service: "Amazon SageMaker", breadcrumb: "SageMaker / Training jobs / QLoRA NF4 Fine-Tuning", sidebar: ["Training jobs*", "CloudWatch*"], heading: "QLoRA NF4 Fine-Tuning & Real-Time Endpoint", fields: [{ label: "Instance & Quantization", value: "ml.g5.2xlarge | 4-bit NF4 QLoRA | Loss 1.84 -> 0.38" }, { label: "Endpoint Output", value: "Structured JSON underwriting decision matching schema" }] }
+        ]
+      },
+      "obo-token-exchange-multi-agent": {
+        default: [
+          { tab: "Cognito OBO + Cedar Policy", service: "Cognito & Cedar", breadcrumb: "AgentCore Gateway / OAuth2 OBO Token & Cedar Policy", sidebar: ["Cognito Claims*", "Cedar Policy*"], heading: "Preserve User Identity Claims (sub/department) via OBO", fields: [{ label: "OAuth2 Grant", value: "RFC 8693 Token Exchange (On-Behalf-Of user claim preservation)" }, { label: "Cedar Scope Check", value: "permit/forbid evaluated on principal sub & role claims" }] }
+        ]
+      },
+      "agentcore-evaluations-conciseness": {
+        default: [
+          { tab: "AgentCore Evaluations", service: "AgentCore Evaluations", breadcrumb: "AgentCore / Resources / Evaluations / Custom Evaluator", sidebar: ["Evaluations*", "Metrics*"], heading: "Custom Conciseness & Output Length Evaluator", fields: [{ label: "Evaluator Target", value: "Score verbosity vs threshold across multi-turn traces" }, { label: "Result", value: "Automated pass/fail regression gating on prompt edits" }] }
+        ]
+      },
+      "cedar-policies-agentcore-gateway": {
+        default: [
+          { tab: "AgentCore Policy (Cedar)", service: "AgentCore Policy", breadcrumb: "AgentCore / Resources / Policy / Cedar Policy Engine", sidebar: ["Policy Engine*", "Gateways*"], heading: "Deterministic Cedar Forbid Rules on Gateway Tools", fields: [{ label: "Cedar Rule", value: "forbid (principal, action == Action::\"CancelOrder\", resource) when { resource.status == \"shipped\" };", highlight: true }, { label: "Enforcement", value: "Gateway blocks disallowed tool calls before Lambda execution" }] }
+        ]
+      },
+      "agent-observability-cost-attribution": {
+        default: [
+          { tab: "CloudWatch X-Ray & Cost", service: "CloudWatch / X-Ray", breadcrumb: "CloudWatch / GenAI Observability / Traces & Cost Alarms", sidebar: ["X-Ray Traces*", "Metric Alarms*"], heading: "OpenTelemetry Spans, Prompt Cache Stability & Rate Alarm", fields: [{ label: "OTel Tracing", value: "agent.invoke -> context.retrieval (batch_get_item) -> llm.inference" }, { label: "Prompt Caching", value: "PREFIX_CHURN=false (cache-read dominant ~90% savings)" }, { label: "Hallucination Alarm", value: "Metric Math: m1 / m2 > 0.05 (UngroundedCount / SupervisorTurns)" }] }
+        ]
+      }
+    };
+
+    const consoleScreenState = {};
+
+    function renderConsoleWindow(screen) {
+      const esc = s => String(s || '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+      const toneStyle = {
+        warn: "background:#fff8e6;border:1px solid #f59e0b;color:#78350f;",
+        info: "background:#eff6ff;border:1px solid #3b82f6;color:#1e3a8a;",
+        ok:   "background:#ecfdf5;border:1px solid #10b981;color:#065f46;"
+      };
+      return `
+        <div class="rounded-lg overflow-hidden border shadow-sm text-left" style="border-color:#334155;background:#f8fafc;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+          <div style="background:#161e2e;color:#f8fafc;padding:6px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="background:#f59e0b;color:#000;font-weight:800;padding:1px 5px;border-radius:3px;">AWS</span>
+              <span style="background:#232f3e;border:1px solid #475569;color:#cbd5e1;padding:2px 8px;border-radius:4px;">Search [Alt+S]</span>
+              <span style="color:#94a3b8;">${esc(screen.service)}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;color:#cbd5e1;">
+              <span>us-east-1 (N. Virginia) ▾</span>
+              <span style="color:#94a3b8;">Demo Lab (Sanitized)</span>
+            </div>
+          </div>
+          <div style="background:#ffffff;border-bottom:1px solid #e2e8f0;padding:5px 10px;font-size:10px;color:#475569;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">
+            ${esc(screen.breadcrumb)}
+          </div>
+          <div style="display:grid;grid-template-columns:135px 1fr;min-height:140px;">
+            <div style="background:#ffffff;border-right:1px solid #e2e8f0;padding:8px;font-size:10px;display:flex;flex-direction:column;gap:4px;">
+              ${(screen.sidebar || []).map(s => {
+                const active = s.endsWith('*');
+                const label = active ? s.slice(0, -1) : s;
+                return `<div style="padding:3px 6px;border-radius:4px;${active ? 'background:#eff6ff;color:#0972d3;font-weight:700;' : 'color:#475569;'}">${esc(label)}</div>`;
+              }).join('')}
+            </div>
+            <div style="padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:#f8fafc;">
+              <div style="font-size:12px;font-weight:700;color:#0f172a;">${esc(screen.heading)}</div>
+              ${screen.callout ? `<div style="${toneStyle[screen.callout.tone] || toneStyle.info}padding:6px 8px;border-radius:6px;font-size:10.5px;line-height:1.35;">${esc(screen.callout.text)}</div>` : ''}
+              ${screen.dropdown ? `
+                <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;padding:8px;font-size:10.5px;">
+                  <div style="display:inline-block;background:#0f172a;color:#fff;font-weight:700;padding:4px 10px;border-radius:5px;margin-bottom:6px;">${esc(screen.dropdown.buttonText)}</div>
+                  <div style="border:1px solid #cbd5e1;border-radius:5px;overflow:hidden;">
+                    ${(screen.dropdown.items || []).map(it => `
+                      <div style="padding:5px 8px;border-bottom:1px solid #e2e8f0;${it.selected ? 'background:#eff6ff;border-left:3px solid #0972d3;' : 'background:#fff;'}">
+                        <div style="font-weight:700;color:${it.selected ? '#0972d3' : '#0f172a'};">${it.selected ? '✓ ' : ''}${esc(it.label)}</div>
+                        <div style="font-size:9.5px;color:#475569;">${esc(it.note)}</div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+              ${screen.radios ? `
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                  ${screen.radios.map(r => `
+                    <div style="padding:5px 8px;border-radius:5px;font-size:10.5px;border:1px solid ${r.selected ? '#0972d3' : '#cbd5e1'};background:${r.selected ? '#eff6ff' : '#ffffff'};color:#0f172a;">
+                      <strong>${r.selected ? '◉' : '○'}</strong> ${esc(r.name)}
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+              ${screen.toggles ? `
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                  ${screen.toggles.map(t => `
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:5px 8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:5px;font-size:10.5px;">
+                      <span>${esc(t.label)}</span>
+                      <span style="font-weight:700;padding:1px 6px;border-radius:99px;font-size:9.5px;${t.on ? 'background:#dbeafe;color:#1d4ed8;' : 'background:#fee2e2;color:#b91c1c;'}">${t.badge ? esc(t.badge) : (t.on ? 'ON' : 'OFF')}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+              ${screen.fields ? `
+                <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;padding:7px 9px;display:flex;flex-direction:column;gap:6px;">
+                  ${screen.fields.map(f => `
+                    <div>
+                      <div style="font-size:10px;font-weight:600;color:#475569;margin-bottom:2px;">${esc(f.label)} ${f.badge ? `<span style="background:#dcfce7;color:#166534;padding:0 4px;border-radius:3px;font-size:9px;">${esc(f.badge)}</span>` : ''}</div>
+                      <div style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;padding:4px 7px;border-radius:4px;word-break:break-all;border:1px solid ${f.highlight ? '#0972d3' : '#cbd5e1'};background:${f.highlight ? '#eff6ff' : '#f8fafc'};color:#0f172a;">${esc(f.value)}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+              ${screen.table ? `
+                <div style="overflow-x:auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;">
+                  <table style="width:100%;border-collapse:collapse;font-size:10px;">
+                    <thead>
+                      <tr style="background:#f1f5f9;border-bottom:1px solid #cbd5e1;">
+                        ${screen.table.headers.map(h => `<th style="text-align:left;padding:4px 7px;color:#334155;font-weight:700;">${esc(h)}</th>`).join('')}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${screen.table.rows.map((row, rIdx) => `
+                        <tr style="border-bottom:1px solid #e2e8f0;${rIdx === screen.table.highlightRow ? 'background:#fef3c7;font-weight:600;' : ''}">
+                          ${row.map(cell => `<td style="padding:4px 7px;color:#0f172a;">${esc(cell)}</td>`).join('')}
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              ` : ''}
+              ${screen.actions ? `
+                <div style="display:flex;justify-content:flex-end;gap:6px;padding-top:2px;">
+                  ${screen.actions.map((a, aIdx) => `
+                    <span style="padding:4px 10px;border-radius:14px;font-size:10px;font-weight:700;${aIdx === screen.actions.length - 1 ? 'background:#0972d3;color:#ffffff;' : 'background:#ffffff;border:1px solid #94a3b8;color:#0f172a;'}">${esc(a)}</span>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderConsoleGallery(galleryId, screens) {
+      if (!screens || !screens.length) return '';
+      const activeIdx = Math.min(consoleScreenState[galleryId] || 0, screens.length - 1);
+      const esc = s => String(s || '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+      return `
+        <div class="console-gallery space-y-2" data-gid="${esc(galleryId)}">
+          ${screens.length > 1 ? `
+            <div class="flex flex-wrap gap-1.5">
+              ${screens.map((sc, idx) => `
+                <button data-gbtn="${esc(galleryId)}" data-sidx="${idx}" class="px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-all" style="${idx === activeIdx ? 'background-color: var(--primary); color: var(--primary-fg); border-color: var(--primary);' : 'background-color: var(--card-bg); color: var(--text-muted); border-color: var(--border);'}">${esc(sc.tab || ('Screen ' + (idx + 1)))}</button>
+              `).join('')}
+            </div>
+          ` : ''}
+          <div class="console-frame">${renderConsoleWindow(screens[activeIdx])}</div>
+        </div>`;
+    }
+
+    function bindConsoleGalleries(container) {
+      container.querySelectorAll('[data-gbtn]').forEach(btn => {
+        btn.onclick = () => {
+          const gid = btn.dataset.gbtn;
+          consoleScreenState[gid] = +btn.dataset.sidx;
+          if (container.id === 'panel-runbook') renderRunbook();
+          else if (container.id === 'panel-fixes') renderFixes();
+        };
+      });
+    }
+
     function renderRunbook() {
       const item = getCurrentLab();
       const wrap = document.getElementById('panel-runbook');
@@ -1186,25 +1748,30 @@
 
       const esc = s => String(s || '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
       const rb = item.runbook;
+      const previewsForLab = CONSOLE_MOCKUPS[item.id] || {};
 
       if (!rb) {
         const fixes = item.diyFixes || [];
         wrap.innerHTML = `
           <div class="border rounded-xl p-4 space-y-2" style="background-color: var(--card-bg); border-color: var(--border);">
-            <h2 class="text-sm font-semibold" style="color: var(--text-main);">Step-by-Step Execution Summary</h2>
+            <h2 class="text-sm font-semibold" style="color: var(--text-main);">Step-by-Step Execution Summary &amp; AWS Console Previews</h2>
             <p class="text-xs" style="color: var(--text-muted);">${esc(item.eli5Summary || item.bigPictureAnalogy || '')}</p>
           </div>
-          ${fixes.map((f, idx) => `
-            <div class="border rounded-xl p-4 space-y-2" style="background-color: var(--card-bg); border-color: var(--border);">
+          ${fixes.map((f, idx) => {
+            const screens = previewsForLab[f.tag] || (previewsForLab.default ? [previewsForLab.default[idx]].filter(Boolean) : []);
+            return `
+            <div class="border rounded-xl p-4 space-y-2.5" style="background-color: var(--card-bg); border-color: var(--border);">
               <div class="flex items-center gap-2">
                 <span class="text-xs font-bold px-2.5 py-0.5 rounded-full" style="background-color: var(--primary); color: var(--primary-fg);">Step ${idx + 1}</span>
                 <span class="text-xs font-semibold" style="color: var(--text-muted);">${esc(f.tag)}</span>
               </div>
               <h3 class="text-sm font-semibold" style="color: var(--text-main);">${esc(f.title)}</h3>
               <p class="text-xs leading-relaxed" style="color: var(--text-main);">${esc(f.fixLayman)}</p>
+              ${screens.length ? `<div class="pt-1">${renderConsoleGallery(`rb-${item.id}-${idx}`, screens)}</div>` : ''}
               ${f.codeSnippet ? `<pre class="font-mono text-xs p-3 rounded-lg border overflow-x-auto" style="background-color: var(--content-bg); border-color: var(--border); color: var(--text-main);">${esc(f.codeSnippet)}</pre>` : ''}
-            </div>
-          `).join('')}`;
+            </div>`;
+          }).join('')}`;
+        bindConsoleGalleries(wrap);
         return;
       }
 
@@ -1239,7 +1806,9 @@
           </details>
         </div>
 
-        ${(rb.challenges || []).map(ch => `
+        ${(rb.challenges || []).map(ch => {
+          const screens = previewsForLab[ch.letter] || [];
+          return `
           <div class="border rounded-xl p-4 md:p-5 space-y-3" style="background-color: var(--card-bg); border-color: var(--border);">
             <div class="flex flex-wrap items-start justify-between gap-2 border-b pb-2.5" style="border-color: var(--border);">
               <div class="flex items-center gap-2.5">
@@ -1259,13 +1828,20 @@
                 </div>
               `).join('')}
             </div>
+            ${screens.length ? `
+              <div class="border rounded-lg p-3 space-y-2" style="background-color: var(--content-bg); border-color: var(--border);">
+                <div class="text-xs font-semibold" style="color: var(--accent);">🖥️ AWS Web Console Look &amp; Feel (Sanitized Preview — ${screens.length} Screens)</div>
+                ${renderConsoleGallery(`rb-ch-${ch.letter}`, screens)}
+              </div>
+            ` : ''}
             <div class="border-l-4 rounded-r-lg p-3 text-xs leading-relaxed" style="background-color: var(--content-bg); border-color: var(--accent); color: var(--text-main);">
               <strong>Verify Before Clicking Check:</strong> ${esc(ch.verify)}
             </div>
-          </div>
-        `).join('')}
+          </div>`;
+        }).join('')}
       `;
 
+      bindConsoleGalleries(wrap);
       wrap.querySelectorAll('.copy-res-btn').forEach(btn => {
         btn.onclick = () => {
           const val = (rb.solutionResources[+btn.dataset.copyIdx] || {}).v || '';
